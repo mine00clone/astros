@@ -1,0 +1,225 @@
+//! WebSocket client with auto-reconnection and subscription restoration
+
+use astros_error::{AstrosError, Result};
+use astros_signing::sign_websocket_timestamp;
+use astros_types::websocket::*;
+use futures::{SinkExt, StreamExt};
+use serde_json::json;
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tokio::sync::mpsc;
+use tokio::time::sleep;
+use tokio_tungstenite::tungstenite::Message;
+
+#[derive(Debug, Clone)]
+pub enum Subscription {
+    Account { symbol: String },
+    Entrust { pair: String },
+    Position { pair: String },
+    DealUser { pair: String },
+}
+
+#[derive(Debug, Clone)]
+pub enum WsEvent {
+    Account(AccountEvent),
+    Entrust(EntrustEvent),
+    Position(PositionEvent),
+    DealUser(DealUserEvent),
+    Ack(WsMessage),
+    Raw(serde_json::Value),
+    Error(String),
+    Disconnected,
+    Reconnecting,
+    Reconnected,
+}
+
+pub struct WsClient {
+    ws_url: String,
+    api_key: String,
+    api_secret: String,
+    subscriptions: Arc<parking_lot::Mutex<Vec<Subscription>>>,
+    event_tx: mpsc::Sender<WsEvent>,
+}
+
+impl WsClient {
+    pub fn new(
+        ws_url: String,
+        api_key: String,
+        api_secret: String,
+        event_tx: mpsc::Sender<WsEvent>,
+    ) -> Self {
+        Self {
+            ws_url,
+            api_key,
+            api_secret,
+            subscriptions: Arc::new(parking_lot::Mutex::new(Vec::new())),
+            event_tx,
+        }
+    }
+
+    fn now_ms() -> i64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+    }
+
+    fn build_subscribe_msg(&self, sub: &Subscription) -> serde_json::Value {
+        let ts = Self::now_ms();
+        let sig = sign_websocket_timestamp(&ts.to_string(), &self.api_secret);
+
+        match sub {
+            Subscription::Account { symbol } => json!({
+                "symbol": symbol,
+                "method": "SUBSCRIBE",
+                "event": "api_account",
+                "apiKey": self.api_key,
+                "timestamp": ts,
+                "signature": sig
+            }),
+            Subscription::Entrust { pair } => json!({
+                "pair": pair,
+                "method": "SUBSCRIBE",
+                "event": "api_entrust",
+                "apiKey": self.api_key,
+                "timestamp": ts,
+                "signature": sig
+            }),
+            Subscription::Position { pair } => json!({
+                "pair": pair,
+                "method": "SUBSCRIBE",
+                "event": "api_position",
+                "apiKey": self.api_key,
+                "timestamp": ts,
+                "signature": sig
+            }),
+            Subscription::DealUser { pair } => json!({
+                "pair": pair,
+                "method": "SUBSCRIBE",
+                "event": "api_deal_user",
+                "apiKey": self.api_key,
+                "timestamp": ts,
+                "signature": sig
+            }),
+        }
+    }
+
+    pub fn add_subscription(&self, sub: Subscription) {
+        self.subscriptions.lock().push(sub);
+    }
+
+    pub async fn start(self: Arc<Self>) {
+        let mut backoff = Duration::from_millis(100);
+        let max_backoff = Duration::from_secs(30);
+
+        loop {
+            match self.clone().run_connection().await {
+                Ok(()) => {
+                    backoff = Duration::from_millis(100);
+                }
+                Err(e) => {
+                    let _ = self.event_tx.send(WsEvent::Error(e.to_string())).await;
+                    let _ = self.event_tx.send(WsEvent::Disconnected).await;
+                }
+            }
+
+            let _ = self.event_tx.send(WsEvent::Reconnecting).await;
+            sleep(backoff).await;
+            backoff = (backoff * 2).min(max_backoff);
+        }
+    }
+
+    async fn run_connection(self: Arc<Self>) -> Result<()> {
+        let (ws_stream, _) = tokio_tungstenite::connect_async(&self.ws_url)
+            .await
+            .map_err(|e| AstrosError::WebSocket(e.to_string()))?;
+
+        let (mut write, mut read) = ws_stream.split();
+
+        // Send subscriptions
+        let subs = self.subscriptions.lock().clone();
+        for sub in &subs {
+            let msg = self.build_subscribe_msg(sub);
+            write
+                .send(Message::Text(msg.to_string()))
+                .await
+                .map_err(|e| AstrosError::WebSocket(e.to_string()))?;
+        }
+
+        let _ = self.event_tx.send(WsEvent::Reconnected).await;
+
+        // Read loop
+        while let Some(msg_result) = read.next().await {
+            let msg = msg_result.map_err(|e| AstrosError::WebSocket(e.to_string()))?;
+
+            match msg {
+                Message::Text(text) => {
+                    if let Err(e) = self.handle_text_message(&text).await {
+                        let _ = self
+                            .event_tx
+                            .send(WsEvent::Error(format!("Parse error: {}", e)))
+                            .await;
+                    }
+                }
+                Message::Ping(data) => {
+                    write
+                        .send(Message::Pong(data))
+                        .await
+                        .map_err(|e| AstrosError::WebSocket(e.to_string()))?;
+                }
+                Message::Close(_) => {
+                    return Err(AstrosError::WebSocket("Connection closed".into()));
+                }
+                _ => {}
+            }
+        }
+
+        Err(AstrosError::WebSocket("Stream ended".into()))
+    }
+
+    async fn handle_text_message(&self, text: &str) -> Result<()> {
+        let val: serde_json::Value = serde_json::from_str(text)?;
+
+        let event = val
+            .get("event")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+
+        // Handle acknowledgments
+        if event.ends_with("_res") {
+            if let Ok(ack) = serde_json::from_value::<WsMessage>(val.clone()) {
+                let _ = self.event_tx.send(WsEvent::Ack(ack)).await;
+            }
+            return Ok(());
+        }
+
+        // Handle data events
+        match event {
+            "api_account" => {
+                if let Ok(data) = serde_json::from_value::<AccountEvent>(val.get("data").cloned().unwrap_or(val)) {
+                    let _ = self.event_tx.send(WsEvent::Account(data)).await;
+                }
+            }
+            "api_entrust" => {
+                if let Ok(data) = serde_json::from_value::<EntrustEvent>(val.get("data").cloned().unwrap_or(val)) {
+                    let _ = self.event_tx.send(WsEvent::Entrust(data)).await;
+                }
+            }
+            "api_position" => {
+                if let Ok(data) = serde_json::from_value::<PositionEvent>(val.get("data").cloned().unwrap_or(val)) {
+                    let _ = self.event_tx.send(WsEvent::Position(data)).await;
+                }
+            }
+            "api_deal_user" => {
+                if let Ok(data) = serde_json::from_value::<DealUserEvent>(val.get("data").cloned().unwrap_or(val)) {
+                    let _ = self.event_tx.send(WsEvent::DealUser(data)).await;
+                }
+            }
+            _ => {
+                let _ = self.event_tx.send(WsEvent::Raw(val)).await;
+            }
+        }
+
+        Ok(())
+    }
+}

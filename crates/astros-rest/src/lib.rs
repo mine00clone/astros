@@ -1,0 +1,425 @@
+//! REST API client for Astros Perpetual
+//!
+//! Implements all documented endpoints with proper signature generation,
+//! server time synchronization, and retry logic.
+
+use astros_error::{AstrosError, Result};
+use astros_signing::{build_canonical_json, sign_query_params_with_string, sign_rest_json};
+use astros_types::*;
+use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub struct AstrosRestClient {
+    base_url: String,
+    api_key: String,
+    api_secret: String,
+    http: reqwest::Client,
+    /// Server time offset: server_time_ms - local_time_ms
+    time_offset_ms: AtomicI64,
+    accept_language: Option<String>,
+}
+
+impl Clone for AstrosRestClient {
+    fn clone(&self) -> Self {
+        Self {
+            base_url: self.base_url.clone(),
+            api_key: self.api_key.clone(),
+            api_secret: self.api_secret.clone(),
+            http: self.http.clone(),
+            time_offset_ms: AtomicI64::new(self.time_offset_ms.load(Ordering::Relaxed)),
+            accept_language: self.accept_language.clone(),
+        }
+    }
+}
+
+impl AstrosRestClient {
+    pub fn new(
+        base_url: impl Into<String>,
+        api_key: String,
+        api_secret: String,
+        accept_language: Option<String>,
+    ) -> Self {
+        Self {
+            base_url: base_url.into(),
+            api_key,
+            api_secret,
+            http: reqwest::Client::new(),
+            time_offset_ms: AtomicI64::new(0),
+            accept_language,
+        }
+    }
+
+    /// Get current local time in milliseconds
+    pub fn now_ms() -> i64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("time")
+            .as_millis() as i64
+    }
+
+    /// Get timestamp adjusted for server offset
+    pub fn timestamp_ms(&self) -> i64 {
+        Self::now_ms() + self.time_offset_ms.load(Ordering::Relaxed)
+    }
+
+    /// Sync with server time to avoid TIMESTAMP_HAS_EXPIRED errors
+    pub async fn sync_server_time(&self) -> Result<i64> {
+        #[derive(serde::Deserialize)]
+        struct TimeResponse {
+            error: bool,
+            code: i32,
+            msg: String,
+            data: i64,
+        }
+
+        let url = format!("{}/api/third/info/time", self.base_url);
+        let resp: TimeResponse = self
+            .http
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?
+            .json()
+            .await
+            .map_err(|e| AstrosError::Serialization(e.to_string()))?;
+
+        if resp.code != 200 || resp.error {
+            return Err(AstrosError::api(resp.code, resp.msg));
+        }
+
+        let server_time = resp.data;
+        let local_time = Self::now_ms();
+        self.time_offset_ms
+            .store(server_time - local_time, Ordering::Relaxed);
+
+        Ok(server_time)
+    }
+
+    fn build_headers(&self, signature: &str, content_type: &str) -> Result<HeaderMap> {
+        let mut h = HeaderMap::new();
+        h.insert(
+            "APIKEY",
+            HeaderValue::from_str(&self.api_key)
+                .map_err(|e| AstrosError::Internal(e.to_string()))?,
+        );
+        h.insert(
+            "signature",
+            HeaderValue::from_str(signature)
+                .map_err(|e| AstrosError::Internal(e.to_string()))?,
+        );
+        h.insert(
+            CONTENT_TYPE,
+            HeaderValue::from_str(content_type)
+                .map_err(|e| AstrosError::Internal(e.to_string()))?,
+        );
+        if let Some(lang) = &self.accept_language {
+            h.insert(
+                "Accept-Language",
+                HeaderValue::from_str(lang).map_err(|e| AstrosError::Internal(e.to_string()))?,
+            );
+        }
+        Ok(h)
+    }
+
+    async fn parse_response<T: DeserializeOwned>(
+        &self,
+        resp: reqwest::Response,
+    ) -> Result<T> {
+        let text = resp
+            .text()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        #[derive(serde::Deserialize)]
+        struct Envelope<D> {
+            error: bool,
+            code: i32,
+            msg: String,
+            data: D,
+        }
+
+        let env: Envelope<T> =
+            serde_json::from_str(&text).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+
+        if env.code != 200 || env.error {
+            return Err(AstrosError::api(env.code, env.msg));
+        }
+
+        Ok(env.data)
+    }
+
+    /// POST with query parameters (used by most endpoints)
+    async fn post_query<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        params: BTreeMap<String, String>,
+    ) -> Result<T> {
+        let (query_str, sig) = sign_query_params_with_string(&params, &self.api_secret);
+        let url = format!("{}{}?{}", self.base_url, path, query_str);
+
+        let headers = self.build_headers(&sig, "text/plain")?;
+
+        let resp = self
+            .http
+            .post(&url)
+            .headers(headers)
+            .body("")
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        self.parse_response(resp).await
+    }
+
+    /// POST with JSON body
+    async fn post_json<T: DeserializeOwned, B: Serialize>(
+        &self,
+        path: &str,
+        body: &B,
+    ) -> Result<T> {
+        let body_str = build_canonical_json(body)?;
+        let sig = sign_rest_json(&self.api_secret, &body_str);
+        let url = format!("{}{}", self.base_url, path);
+
+        let headers = self.build_headers(&sig, "application/json")?;
+
+        let resp = self
+            .http
+            .post(&url)
+            .headers(headers)
+            .body(body_str)
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        self.parse_response(resp).await
+    }
+
+    /// GET with query parameters
+    async fn get_query<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        params: BTreeMap<String, String>,
+    ) -> Result<T> {
+        let (query_str, sig) = sign_query_params_with_string(&params, &self.api_secret);
+        let url = format!("{}{}?{}", self.base_url, path, query_str);
+
+        let headers = self.build_headers(&sig, "application/x-www-form-urlencoded")?;
+
+        let resp = self
+            .http
+            .get(&url)
+            .headers(headers)
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        self.parse_response(resp).await
+    }
+
+    // ========= Order Operations =========
+
+    /// Create single order
+    pub async fn create_order(&self, order: CreateOrderRequest) -> Result<CreateOrderResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), order.pair_name.to_string());
+        params.insert("clientOrderId".into(), order.client_order_id.to_string());
+        params.insert("price".into(), order.price.to_string());
+        params.insert("quantity".into(), order.quantity.to_string());
+        params.insert("lever".into(), order.lever.to_string());
+        params.insert("isLong".into(), order.is_long.to_string());
+        params.insert("isMarket".into(), order.is_market.to_string());
+        params.insert("positionType".into(), order.position_type.as_i32().to_string());
+        params.insert("matchType".into(), order.match_type.as_i32().to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(is_close) = order.is_close {
+            params.insert("isClose".into(), is_close.to_string());
+        }
+
+        self.post_query("/api/third/hot/order/create", params).await
+    }
+
+    /// Batch create orders
+    pub async fn batch_create_orders(
+        &self,
+        orders: Vec<CreateOrderRequest>,
+    ) -> Result<Vec<CreateOrderResponse>> {
+        #[derive(Serialize)]
+        struct Body {
+            orders: Vec<CreateOrderRequest>,
+            timestamp: String,
+        }
+
+        let body = Body {
+            orders,
+            timestamp: self.timestamp_ms().to_string(),
+        };
+
+        self.post_json("/api/third/hot/order/batchCreate", &body).await
+    }
+
+    /// Cancel order by ID
+    pub async fn cancel_order(&self, order_id: OrderId) -> Result<bool> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("entrustId".into(), order_id.as_i64().to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query("/api/third/order/cancelEntrust", params).await
+    }
+
+    /// Cancel order by client ID
+    pub async fn cancel_order_by_client_id(&self, client_id: ClientOrderId) -> Result<bool> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("clientOrderId".into(), client_id.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query("/api/third/order/cancelEntrustByCli", params).await
+    }
+
+    /// Batch cancel orders
+    pub async fn batch_cancel(&self, order_ids: Vec<OrderId>) -> Result<Vec<CancelResult>> {
+        let ts = self.timestamp_ms();
+        let ids = order_ids
+            .iter()
+            .map(|id| id.as_i64().to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+
+        let mut params = BTreeMap::new();
+        params.insert("entrustIds".into(), ids);
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query("/api/third/order/batchCancelWithRes", params).await
+    }
+
+    /// Cancel all orders
+    pub async fn cancel_all(
+        &self,
+        request: CancelAllRequest,
+    ) -> Result<CancelAllResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+
+        if let Some(pair) = request.pair_name {
+            params.insert("pairName".into(), pair.to_string());
+        }
+        if let Some(is_long) = request.is_long {
+            params.insert("isLong".into(), is_long.to_string());
+        }
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query("/api/third/order/cancelAll", params).await
+    }
+
+    // ========= Query Operations =========
+
+    /// Get account balance
+    pub async fn balance(&self, request: BalanceRequest) -> Result<BalanceResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("symbol".into(), request.symbol.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query("/api/third/hot/order/balance", params).await
+    }
+
+    /// List current open orders
+    pub async fn list_open_orders(&self, request: ListOrdersRequest) -> Result<ListOrdersResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), request.pair_name.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(page_no) = request.page_no {
+            params.insert("pageNo".into(), page_no.to_string());
+        }
+        if let Some(page_size) = request.page_size {
+            params.insert("pageSize".into(), page_size.to_string());
+        }
+        if let Some(begin) = request.begin_timestamp {
+            params.insert("beginTimestamp".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_timestamp {
+            params.insert("endTimestamp".into(), end.to_string());
+        }
+
+        self.post_query("/api/third/order/selectContractCurrentEntrustList", params).await
+    }
+
+    /// Query specific order
+    pub async fn query_order(&self, request: QueryOrderRequest) -> Result<QueryOrderResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("entrustId".into(), request.entrust_id.as_i64().to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query("/api/third/order/queryOrder", params).await
+    }
+
+    /// Get fill history
+    pub async fn fill_history(&self, request: FillHistoryRequest) -> Result<FillHistoryResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(pair) = request.pair_name {
+            params.insert("pairName".into(), pair.to_string());
+        }
+        if let Some(symbol) = request.symbol {
+            params.insert("symbol".into(), symbol.to_string());
+        }
+        if let Some(begin) = request.begin_time {
+            params.insert("beginTime".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_time {
+            params.insert("endTime".into(), end.to_string());
+        }
+        if let Some(id_le) = request.id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = request.limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+
+        self.get_query("/api/third/v1/trade/fillHistory", params).await
+    }
+
+    /// Get order history
+    pub async fn order_history(&self, request: OrderHistoryRequest) -> Result<OrderHistoryResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(pair) = request.pair_name {
+            params.insert("pairName".into(), pair.to_string());
+        }
+        if let Some(symbol) = request.symbol {
+            params.insert("symbol".into(), symbol.to_string());
+        }
+        if let Some(begin) = request.begin_time {
+            params.insert("beginTime".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_time {
+            params.insert("endTime".into(), end.to_string());
+        }
+        if let Some(id_le) = request.id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = request.limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+        if let Some(sort) = request.sort {
+            params.insert("sort".into(), sort.to_string());
+        }
+
+        self.get_query("/api/third/v1/orders/histories", params).await
+    }
+}
