@@ -19,3 +19,6 @@ serde_json = { workspace = true }
 parking_lot = { workspace = true }
 
 [dev-dependencies]
+anyhow = "1"
+dotenvy = "0.15"
+tokio = { workspace = true, features = ["full"] }
