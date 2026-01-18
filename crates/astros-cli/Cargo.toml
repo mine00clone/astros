@@ -1,0 +1,24 @@
+[package]
+name = "astros-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "astros"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+dotenvy = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+
+astros-sui = { workspace = true }
+astros-apikey = { workspace = true }
+astros-rest = { workspace = true }
+
+[dev-dependencies]
