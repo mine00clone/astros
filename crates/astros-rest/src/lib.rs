@@ -43,14 +43,36 @@ impl AstrosRestClient {
         api_secret: String,
         accept_language: Option<String>,
     ) -> Self {
+        // Build client with browser-like headers to bypass CloudFront/WAF blocking
+        let client = reqwest::Client::builder()
+            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+            .build()
+            .expect("Failed to build HTTP client");
+
         Self {
             base_url: base_url.into(),
             api_key,
             api_secret,
-            http: reqwest::Client::new(),
+            http: client,
             time_offset_ms: AtomicI64::new(0),
             accept_language,
         }
+    }
+
+    /// Add browser-like headers to request builder
+    fn add_common_headers(&self, builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        let mut builder = builder
+            .header("Accept", "application/json")
+            .header("Accept-Language", "en-US,en;q=0.9")
+            .header("Origin", "https://astros.ag")
+            .header("Referer", "https://astros.ag/");
+
+        // Add custom Accept-Language if provided
+        if let Some(ref lang) = self.accept_language {
+            builder = builder.header("Accept-Language", lang);
+        }
+
+        builder
     }
 
     /// Get current local time in milliseconds
@@ -78,8 +100,7 @@ impl AstrosRestClient {
 
         let url = format!("{}/api/third/info/time", self.base_url);
         let resp: TimeResponse = self
-            .http
-            .get(&url)
+            .add_common_headers(self.http.get(&url))
             .send()
             .await
             .map_err(|e| AstrosError::Http(e.to_string()))?
@@ -164,8 +185,7 @@ impl AstrosRestClient {
         let headers = self.build_headers(&sig, "text/plain")?;
 
         let resp = self
-            .http
-            .post(&url)
+            .add_common_headers(self.http.post(&url))
             .headers(headers)
             .body("")
             .send()
@@ -188,8 +208,7 @@ impl AstrosRestClient {
         let headers = self.build_headers(&sig, "application/json")?;
 
         let resp = self
-            .http
-            .post(&url)
+            .add_common_headers(self.http.post(&url))
             .headers(headers)
             .body(body_str)
             .send()
@@ -211,8 +230,7 @@ impl AstrosRestClient {
         let headers = self.build_headers(&sig, "application/x-www-form-urlencoded")?;
 
         let resp = self
-            .http
-            .get(&url)
+            .add_common_headers(self.http.get(&url))
             .headers(headers)
             .send()
             .await
