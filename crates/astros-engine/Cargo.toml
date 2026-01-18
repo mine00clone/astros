@@ -1,0 +1,21 @@
+[package]
+name = "astros-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+astros-types = { workspace = true }
+astros-error = { workspace = true }
+astros-rest = { path = "../astros-rest" }
+astros-ws = { path = "../astros-ws" }
+astros-state = { path = "../astros-state" }
+astros-store = { path = "../astros-store" }
+
+tokio = { workspace = true }
+serde_json = { workspace = true }
+tracing = "0.1"
+
+[dev-dependencies]
