@@ -13,9 +13,13 @@
    - Sui Walletブラウザ拡張機能、またはSui CLIでウォレット作成
    - 秘密鍵のエクスポート（bech32またはBase64形式）
 
-3. **Astrosアカウント**
-   - https://astros.ag でアカウント登録
-   - Suiウォレットを接続
+3. **⚠️ Astrosアカウント登録（必須）**
+   - ⚠️ **重要**: APIキーを生成する前に、使用するSuiウォレットを https://astros.ag に登録する必要があります
+   - 手順:
+     1. https://astros.ag にアクセス
+     2. 「Connect Wallet」でSui Walletを接続
+     3. アカウント登録を完了（利用規約への同意等）
+   - 未登録のウォレットでAPIキー生成を試みると、エラーコード4028「User does not exist」が返されます
 
 ## ステップ1: リポジトリのクローン
 
@@ -210,7 +214,27 @@ cargo clean
 cargo build --release
 ```
 
-### 2. 秘密鍵フォーマットエラー
+### 2. User does not exist エラー（エラーコード4028）
+
+```
+Error: API key apply failed: USER_NOT_EXIST (4028) - User does not exist -
+wallet must be registered on https://astros.ag first. Message: The user does not exist
+```
+
+**原因:**
+使用しているSuiウォレットがAstros.agに登録されていません。
+
+**解決策:**
+1. https://astros.ag にアクセス
+2. 使用するSui Walletを接続
+3. アカウント登録を完了（新規登録またはサインイン）
+4. 登録完了後、再度APIキー生成を試行
+
+**確認方法:**
+- Astros.agにアクセスし、ウォレット接続時にアカウント情報が表示されるか確認
+- `.env`の`SUI_PRIVATE_KEY`が、登録したウォレットの秘密鍵であることを確認
+
+### 3. 秘密鍵フォーマットエラー
 
 ```
 Error: Failed to parse SUI_PRIVATE_KEY
@@ -221,19 +245,28 @@ Error: Failed to parse SUI_PRIVATE_KEY
 - 余分な空白や改行を削除
 - 正しいウォレットから Export したか確認
 
-### 3. APIキー審査待ち
+### 4. APIキー審査待ち
 
 APIキーは生成直後は使用できません：
 - 審査期間: 通常1-2営業日
 - ステータス確認: `astros apikey list`
 - 定期的に `astros apikey verify` で確認
 
-### 4. Timestamp expired エラー
+### 5. Timestamp expired エラー
 
 ```bash
 # サーバー時刻を使用（推奨）
 astros apikey apply --use-server-time=true --label my-bot
 ```
+
+### 6. 403 Forbidden エラー
+
+以前のバージョンでは403 Forbiddenエラーが発生することがありました。現在のバージョンではブラウザライクなHTTPヘッダーを自動的に追加するため、この問題は解決されています。
+
+もしまだ403エラーが発生する場合は：
+- 最新バージョンを使用しているか確認
+- VPN経由でアクセスしている場合は、無効化を試行
+- ネットワーク環境によってはCloudFront/WAFがブロックしている可能性があります
 
 ## 次のステップ
 

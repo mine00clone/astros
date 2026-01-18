@@ -328,9 +328,79 @@ Timestamp: {timestamp_ms}
 }
 ```
 
+## HTTPヘッダー要件
+
+Astros APIはCloudFrontとCloudflareでWAF (Web Application Firewall) 保護されています。プログラムからのアクセスには、ブラウザライクなHTTPヘッダーが必要です。
+
+### 必須ヘッダー
+
+本SDKでは以下のヘッダーを自動的に追加します：
+
+```
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+Accept: application/json
+Accept-Language: en-US,en;q=0.9
+Origin: https://astros.ag
+Referer: https://astros.ag/
+Content-Type: application/json (POSTリクエスト時)
+```
+
+### 実装詳細
+
+- `ApiKeyClient`: 初期化時にブラウザUA付きのHTTPクライアントを構築
+- `AstrosRestClient`: 同様にブラウザUA付きクライアントを使用
+- すべてのリクエストに`add_common_headers()`で必須ヘッダーを追加
+
+これらのヘッダーがない場合、CloudFrontレベルで**403 Forbidden**エラーが返されます。
+
 ## トラブルシューティング
 
-### 1. Timestamp expired エラー
+### 1. User does not exist エラー（コード4028）
+
+**症状**:
+```
+Error: API key apply failed: USER_NOT_EXIST (4028) - User does not exist -
+wallet must be registered on https://astros.ag first.
+```
+
+**原因**: 使用しているSuiウォレットがAstros.agに登録されていない
+
+**解決策**:
+1. https://astros.ag にアクセス
+2. 使用するSui Walletを接続
+3. アカウント登録を完了（新規登録またはサインイン）
+4. 登録完了後、再度APIキー生成を試行
+
+**確認方法**:
+```bash
+# 使用しているウォレットアドレスを確認
+cargo run -p astros-cli -- apikey apply --label test --dry-run
+# => Address: 0x... が表示される
+
+# このアドレスがAstros.agに登録されているか確認
+```
+
+### 2. 403 Forbidden エラー
+
+**症状**:
+```html
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"...>
+<H1>403 ERROR</H1>
+<H2>The request could not be satisfied.</H2>
+Request blocked.
+```
+
+**原因**: ブラウザライクなHTTPヘッダーが不足している（古いバージョンのSDK）
+
+**解決策**:
+- 最新バージョンのSDKを使用（v0.1.0以降はヘッダーを自動追加）
+- 古いバージョンを使用している場合は、`git pull`して再ビルド：
+  ```bash
+  git pull origin main
+  cargo build --release
+  ```
+
+### 3. Timestamp expired エラー（コード2001）
 
 **症状**:
 ```
@@ -354,7 +424,7 @@ sudo ntpdate -s time.nist.gov
 w32tm /resync
 ```
 
-### 2. Invalid signature エラー
+### 4. Invalid signature エラー（コード2003）
 
 **症状**:
 ```
@@ -394,7 +464,7 @@ Signature (base64): AHs7fD3k2l...
 }
 ```
 
-### 3. 秘密鍵フォーマットエラー
+### 5. 秘密鍵フォーマットエラー
 
 **症状**:
 ```
@@ -419,7 +489,7 @@ Failed to parse SUI_PRIVATE_KEY
 sui keytool export --key-identity <address> --json false
 ```
 
-### 4. APIキーが使用できない
+### 6. APIキーが使用できない（コード2002）
 
 **症状**: APIキーは生成されたが、トレーディングAPIで使用できない
 
