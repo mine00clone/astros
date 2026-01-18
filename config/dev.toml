@@ -1,0 +1,38 @@
+# Development configuration for Astros trading system
+# Extends default.toml with dev-specific settings
+
+[network]
+# Same endpoints as mainnet (Astros doesn't have separate testnet)
+rest_base_url = "https://api.astros.ag"
+ws_url = "wss://api.astros.ag/api/market/ws"
+
+[trading]
+# Limited pairs for development
+pairs = ["ETH-USD"]
+account_symbols = ["USD"]
+
+[db]
+# Separate dev database
+path = "data/astros_dev.sqlite"
+
+[logging]
+# Verbose logging for development
+level = "debug"
+format = "pretty"
+
+[rest]
+# Faster retries for development
+timeout_ms = 5000
+rate_limit_per_sec = 5  # Lower to avoid hitting limits during testing
+max_retries = 2
+
+[reconcile]
+# More frequent reconciliation for development
+open_orders_interval_ms = 2000
+balance_interval_ms = 2000
+positions_interval_ms = 5000
+
+[history]
+# More frequent polling for development
+fills_poll_interval_ms = 5000
+orders_history_poll_interval_ms = 30000

@@ -1,0 +1,22 @@
+# Mainnet configuration for Astros trading system
+# Extends default.toml with mainnet-specific settings
+
+[network]
+rest_base_url = "https://api.astros.ag"
+ws_url = "wss://api.astros.ag/api/market/ws"
+
+[trading]
+# Example pairs for mainnet
+pairs = ["ETH-USD", "BTC-USD"]
+account_symbols = ["USD"]
+
+[logging]
+# Production logging
+level = "info"
+format = "json"
+
+[rest]
+# Conservative settings for production
+timeout_ms = 10000
+rate_limit_per_sec = 8  # Slightly below actual limit for safety
+max_retries = 5

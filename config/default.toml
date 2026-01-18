@@ -1,0 +1,66 @@
+# Default configuration for Astros trading system
+# This file contains base settings that can be overridden by environment-specific configs
+
+[network]
+# Will be overridden by mainnet.toml or dev.toml
+rest_base_url = "https://api.astros.ag"
+ws_url = "wss://api.astros.ag/api/market/ws"
+accept_language = "en-US"
+
+[trading]
+# Trading pairs to monitor/trade
+pairs = []  # Will be set in environment-specific config
+# Account symbols for balance tracking
+account_symbols = ["USD"]
+# Position type: 3 = one-way isolated, 4 = one-way cross
+position_type = 3
+
+[db]
+# SQLite database path (relative to project root)
+path = "data/astros.sqlite"
+# Busy timeout in milliseconds
+busy_timeout_ms = 5000
+# Enable WAL mode for better concurrency
+wal_mode = true
+
+[ws]
+# WebSocket configuration
+# Maximum backoff time for reconnection (milliseconds)
+reconnect_max_backoff_ms = 30000
+# Ping interval to keep connection alive (milliseconds)
+ping_interval_ms = 15000
+# Connection timeout (milliseconds)
+connect_timeout_ms = 10000
+
+[rest]
+# REST API configuration
+# Request timeout (milliseconds)
+timeout_ms = 8000
+# Rate limit (requests per second)
+rate_limit_per_sec = 10
+# Maximum retries for retryable errors
+max_retries = 3
+
+[reconcile]
+# State reconciliation intervals (milliseconds)
+# How often to sync open orders from REST
+open_orders_interval_ms = 5000
+# How often to sync balance from REST
+balance_interval_ms = 3000
+# How often to sync positions from REST
+positions_interval_ms = 8000
+
+[history]
+# History polling intervals (milliseconds)
+# How often to poll for new fills
+fills_poll_interval_ms = 15000
+# How often to poll for order history
+orders_history_poll_interval_ms = 60000
+# Maximum number of records per query
+max_records_per_query = 500
+
+[logging]
+# Log level: trace, debug, info, warn, error
+level = "info"
+# Log format: json or pretty
+format = "pretty"
