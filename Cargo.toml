@@ -1,0 +1,119 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/astros-config",
+    "crates/astros-types",
+    "crates/astros-error",
+    "crates/astros-signing",
+    "crates/astros-rest",
+    "crates/astros-ws",
+    "crates/astros-store",
+    "crates/astros-state",
+    "crates/astros-balance",
+    "crates/astros-orders-exec",
+    "crates/astros-orders",
+    "crates/astros-history",
+    "crates/astros-monitoring",
+    "crates/astros-engine",
+    "crates/astros-sui",
+    "crates/astros-apikey",
+    "crates/astros-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+authors = ["Astros Trading Team"]
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Internal crates
+astros-config = { path = "crates/astros-config" }
+astros-types = { path = "crates/astros-types" }
+astros-error = { path = "crates/astros-error" }
+astros-signing = { path = "crates/astros-signing" }
+astros-rest = { path = "crates/astros-rest" }
+astros-ws = { path = "crates/astros-ws" }
+astros-store = { path = "crates/astros-store" }
+astros-state = { path = "crates/astros-state" }
+astros-balance = { path = "crates/astros-balance" }
+astros-orders-exec = { path = "crates/astros-orders-exec" }
+astros-orders = { path = "crates/astros-orders" }
+astros-history = { path = "crates/astros-history" }
+astros-monitoring = { path = "crates/astros-monitoring" }
+astros-engine = { path = "crates/astros-engine" }
+astros-sui = { path = "crates/astros-sui" }
+astros-apikey = { path = "crates/astros-apikey" }
+
+# Async runtime
+tokio = { version = "1.35", features = ["full"] }
+futures = "0.3"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+# Decimal for precise financial calculations (NO FLOAT!)
+rust_decimal = { version = "1.33", features = ["serde", "serde-str"] }
+
+# Time handling
+time = { version = "0.3", features = ["serde", "formatting", "parsing"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Cryptography (HMAC SHA256 for signatures)
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+
+# Sui signature support
+base64 = "0.22"
+bech32 = "0.11"
+blake2 = "0.10"
+digest = "0.10"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+
+# HTTP client
+reqwest = { version = "0.11", features = ["json", "rustls-tls"], default-features = false }
+
+# WebSocket
+tokio-tungstenite = { version = "0.21", features = ["rustls-tls-webpki-roots"] }
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "time", "migrate"] }
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Logging & tracing
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Configuration
+config = "0.14"
+dotenvy = "0.15"
+
+# Concurrent data structures
+dashmap = "5.5"
+parking_lot = "0.12"
+
+# Secret handling
+secrecy = "0.8"
+
+# CLI
+clap = { version = "4.4", features = ["derive", "env"] }
+
+# Testing
+mockall = "0.12"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 0
+debug = true
