@@ -304,6 +304,110 @@ impl fmt::Display for ChangeType {
     }
 }
 
+/// Astros API error codes
+///
+/// Based on observed API responses and documentation:
+/// - 200 = Success
+/// - 2001 = Timestamp expired (request too old)
+/// - 2002 = API key not approved yet
+/// - 2003 = Invalid signature
+/// - 4028 = User does not exist (wallet not registered on Astros.ag)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AstrosErrorCode {
+    /// Success (200)
+    Success,
+    /// Timestamp expired (2001)
+    TimestampExpired,
+    /// API key not yet approved (2002)
+    ApiKeyNotApproved,
+    /// Invalid signature (2003)
+    InvalidSignature,
+    /// User does not exist (4028)
+    UserNotExist,
+    /// Unknown error code
+    Unknown(i32),
+}
+
+impl AstrosErrorCode {
+    pub fn from_i32(code: i32) -> Self {
+        match code {
+            200 => Self::Success,
+            2001 => Self::TimestampExpired,
+            2002 => Self::ApiKeyNotApproved,
+            2003 => Self::InvalidSignature,
+            4028 => Self::UserNotExist,
+            other => Self::Unknown(other),
+        }
+    }
+
+    pub fn as_i32(&self) -> i32 {
+        match self {
+            Self::Success => 200,
+            Self::TimestampExpired => 2001,
+            Self::ApiKeyNotApproved => 2002,
+            Self::InvalidSignature => 2003,
+            Self::UserNotExist => 4028,
+            Self::Unknown(code) => *code,
+        }
+    }
+
+    pub fn code(&self) -> i32 {
+        self.as_i32()
+    }
+
+    pub fn is_success(&self) -> bool {
+        matches!(self, Self::Success)
+    }
+
+    pub fn is_error(&self) -> bool {
+        !self.is_success()
+    }
+
+    /// Get a user-friendly error description
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Success => "Success",
+            Self::TimestampExpired => "Timestamp expired - request is too old or system clock is out of sync",
+            Self::ApiKeyNotApproved => "API key not yet approved - keys require 1-2 business days for review",
+            Self::InvalidSignature => "Invalid signature - check your API secret or wallet private key",
+            Self::UserNotExist => "User does not exist - wallet must be registered on https://astros.ag first",
+            Self::Unknown(_) => "Unknown error",
+        }
+    }
+}
+
+impl fmt::Display for AstrosErrorCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Success => write!(f, "SUCCESS (200)"),
+            Self::TimestampExpired => write!(f, "TIMESTAMP_EXPIRED (2001)"),
+            Self::ApiKeyNotApproved => write!(f, "API_KEY_NOT_APPROVED (2002)"),
+            Self::InvalidSignature => write!(f, "INVALID_SIGNATURE (2003)"),
+            Self::UserNotExist => write!(f, "USER_NOT_EXIST (4028)"),
+            Self::Unknown(code) => write!(f, "UNKNOWN ({})", code),
+        }
+    }
+}
+
+impl Serialize for AstrosErrorCode {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_i32(self.as_i32())
+    }
+}
+
+impl<'de> Deserialize<'de> for AstrosErrorCode {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let code = i32::deserialize(deserializer)?;
+        Ok(Self::from_i32(code))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
