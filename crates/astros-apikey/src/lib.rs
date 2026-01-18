@@ -43,16 +43,35 @@ impl ApiKeyClient {
         #[allow(dead_code)]
         struct Envelope {
             error: bool,
-            code: i32,
+            code: AstrosErrorCode,
             msg: String,
             data: i64,
+            sid: Option<String>,
+            timestamp: Option<i64>,
         }
 
         let url = format!("{}/api/third/info/time", self.base_url);
-        let env: Envelope = self.http.get(url).send().await?.json().await?;
+        let response = self.add_common_headers(self.http.get(&url))
+            .send()
+            .await
+            .context("Failed to fetch server time")?;
 
-        if env.code != 200 {
-            bail!("server_time failed: code={} msg={}", env.code, env.msg);
+        let status = response.status();
+        let body = response.text().await?;
+
+        if !status.is_success() {
+            bail!("HTTP {} error fetching server time: {}", status, body);
+        }
+
+        let env: Envelope = serde_json::from_str(&body)
+            .with_context(|| format!("Failed to parse server time response: {}", body))?;
+
+        if env.code.is_error() {
+            bail!(
+                "Server time failed: {} - {}",
+                env.code,
+                env.code.description()
+            );
         }
         Ok(env.data)
     }
@@ -63,9 +82,11 @@ impl ApiKeyClient {
         #[allow(dead_code)]
         struct Envelope {
             error: bool,
-            code: i32,
+            code: AstrosErrorCode,
             msg: String,
-            data: ApplyData,
+            data: Option<ApplyData>,
+            sid: Option<String>,
+            timestamp: Option<i64>,
         }
 
         let url = format!(
@@ -73,17 +94,19 @@ impl ApiKeyClient {
             self.base_url
         );
 
-        let response = self
-            .http
-            .post(&url)
+        let response = self.add_common_headers(self.http.post(&url))
             .json(&req)
             .send()
             .await
-            .context("apply request failed")?;
+            .context("API key apply request failed")?;
 
         let status = response.status();
         let response_text = response.text().await
-            .context("failed to read response body")?;
+            .context("Failed to read response body")?;
+
+        if !status.is_success() {
+            bail!("HTTP {} error: {}", status, response_text);
+        }
 
         if response_text.is_empty() {
             bail!("API returned empty response (HTTP {})", status);
@@ -96,10 +119,16 @@ impl ApiKeyClient {
                 response_text
             ))?;
 
-        if env.code != 200 {
-            bail!("apply failed: code={} msg={}", env.code, env.msg);
+        if env.code.is_error() {
+            bail!(
+                "API key apply failed: {} - {}. Message: {}",
+                env.code,
+                env.code.description(),
+                env.msg
+            );
         }
-        Ok(env.data)
+
+        env.data.ok_or_else(|| anyhow::anyhow!("API response missing data field"))
     }
 
     /// POST /api/contract-sub-provider/user/apikey/list
@@ -109,14 +138,21 @@ impl ApiKeyClient {
             self.base_url
         );
 
-        let val: serde_json::Value = self
-            .http
-            .post(url)
+        let response = self.add_common_headers(self.http.post(&url))
             .json(&req)
             .send()
-            .await?
-            .json()
-            .await?;
+            .await
+            .context("API key list request failed")?;
+
+        let status = response.status();
+        let body = response.text().await?;
+
+        if !status.is_success() {
+            bail!("HTTP {} error: {}", status, body);
+        }
+
+        let val: serde_json::Value = serde_json::from_str(&body)
+            .with_context(|| format!("Failed to parse list response: {}", body))?;
 
         Ok(val)
     }
@@ -127,9 +163,11 @@ impl ApiKeyClient {
         #[allow(dead_code)]
         struct Envelope {
             error: bool,
-            code: i32,
+            code: AstrosErrorCode,
             msg: String,
             data: bool,
+            sid: Option<String>,
+            timestamp: Option<i64>,
         }
 
         let url = format!(
@@ -137,17 +175,29 @@ impl ApiKeyClient {
             self.base_url
         );
 
-        let env: Envelope = self
-            .http
-            .post(url)
+        let response = self.add_common_headers(self.http.post(&url))
             .json(&req)
             .send()
-            .await?
-            .json()
-            .await?;
+            .await
+            .context("API key remove request failed")?;
 
-        if env.code != 200 {
-            bail!("remove failed: code={} msg={}", env.code, env.msg);
+        let status = response.status();
+        let body = response.text().await?;
+
+        if !status.is_success() {
+            bail!("HTTP {} error: {}", status, body);
+        }
+
+        let env: Envelope = serde_json::from_str(&body)
+            .with_context(|| format!("Failed to parse remove response: {}", body))?;
+
+        if env.code.is_error() {
+            bail!(
+                "API key remove failed: {} - {}. Message: {}",
+                env.code,
+                env.code.description(),
+                env.msg
+            );
         }
         Ok(env.data)
     }
