@@ -29,3 +29,28 @@ Date: 2026-02-01
 - Lack of WS ACK/events may be normal if there are no account/order/position/trade updates during the test window.
 - Order history endpoint returned API error 1000 with `pair=BTC-USD`; may require different params (symbol vs pair) or account permissions.
 
+## Next Execution Candidates (from docs/reference.md, docs/01_EndpointDetails.md)
+
+### High priority (public, low risk)
+- `GET /api/third/info/indexPrice`
+- `GET /api/third/info/markPrice`
+- `GET /api/third/info/ticker/24hr`
+- `GET /api/third/info/trades`
+- `GET /api/third/info/depth`
+- `GET /api/third/info/kline`
+- `GET /api/third/info/oi`
+- `GET /api/third/v1/market/funding/current`
+- `GET /api/third/v1/market/funding/history`
+
+### Medium priority (private, read-only)
+- `POST /api/third/hot/order/selectContractPositionList` (positions)
+- `POST /api/third/order/selectContractMatchPairList` (match history)
+- `GET /api/third/v1/trade/getUserLever` (current leverage)
+- `GET /api/third/v1/rebates/maker/earnings` (maker earnings)
+- `GET /api/third/v1/rebates/maker/earnings/trade` (maker earnings history)
+
+### Low priority / mutating (defer)
+- `POST /api/third/v1/trade/setUserLever` (leverage change)
+- `POST /api/third/order/callMarginAmount` (add/reduce margin)
+- `POST /api/third/hot/order/batchCreateWithRes` (creates orders)
+
