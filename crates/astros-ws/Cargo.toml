@@ -23,3 +23,4 @@ anyhow = "1"
 dotenvy = "0.15"
 tokio = { workspace = true, features = ["full"] }
 astros-rest = { path = "../astros-rest" }
+rust_decimal = { workspace = true }

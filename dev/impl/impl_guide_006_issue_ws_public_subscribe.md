@@ -13,3 +13,6 @@
 - [x] handle_text_message に public event 追加
 - [x] example 更新（timestamp 付与）
 - [x] 進捗を `dev/status/status.md` に記録
+
+## 追加メモ
+- raw では api_depth のデータのみ確認。api_kline/api_trade の data 取得は別途継続確認。

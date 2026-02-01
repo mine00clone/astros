@@ -24,6 +24,7 @@ pub struct AstrosEngine {
     state: Arc<AstrosState>,
     store: Arc<AstrosStore>,
     event_rx: mpsc::Receiver<WsEvent>,
+    market_data_config: Option<MarketDataConfig>,
 }
 
 #[derive(Debug, Clone)]
@@ -42,6 +43,7 @@ pub struct EngineConfig {
     pub api_secret: String,
     pub db_path: String,
     pub accept_language: Option<String>,
+    pub market_data: Option<MarketDataConfig>,
 }
 
 impl AstrosEngine {
@@ -78,6 +80,7 @@ impl AstrosEngine {
             state,
             store,
             event_rx,
+            market_data_config: config.market_data,
         })
     }
 
@@ -267,6 +270,11 @@ impl AstrosEngine {
         tokio::spawn(async move {
             ws_clone.start().await;
         });
+
+        // Start market data polling if enabled
+        if let Some(cfg) = &self.market_data_config {
+            self.start_market_data_polling_from_config(cfg);
+        }
 
         // Start reconciliation loop in background
         let rest_clone = self.rest.clone();

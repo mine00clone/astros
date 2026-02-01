@@ -330,3 +330,24 @@ impl WsClient {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rust_decimal::Decimal;
+
+    #[test]
+    fn test_depth_event_deserialize() {
+        let json = r#"{
+            "asks": [{"price": "77494.25", "quantity": "1.2772"}],
+            "bids": [{"price": "77488.04", "quantity": "1.2667"}],
+            "timestamp": 1769964028610
+        }"#;
+
+        let event: DepthEvent = serde_json::from_str(json).unwrap();
+        assert_eq!(event.asks.len(), 1);
+        assert_eq!(event.bids.len(), 1);
+        assert_eq!(event.asks[0].price, Decimal::from_str_exact("77494.25").unwrap());
+        assert_eq!(event.bids[0].quantity, Decimal::from_str_exact("1.2667").unwrap());
+    }
+}

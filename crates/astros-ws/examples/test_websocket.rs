@@ -176,6 +176,19 @@ async fn main() -> anyhow::Result<()> {
                         }
                         println!();
                     }
+                    WsEvent::PublicKline(items) => {
+                        println!("📈 Public Kline: {} item(s)", items.len());
+                    }
+                    WsEvent::PublicDepth(depth) => {
+                        println!(
+                            "📚 Public Depth: bids={} asks={}",
+                            depth.bids.len(),
+                            depth.asks.len()
+                        );
+                    }
+                    WsEvent::PublicTrade(items) => {
+                        println!("🧾 Public Trade: {} item(s)", items.len());
+                    }
                     WsEvent::Error(e) => {
                         println!("❌ Error: {}", e);
                     }

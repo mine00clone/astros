@@ -96,6 +96,7 @@ Date: 2026-02-01
 ## Tests
 - `cargo test -p astros-types` (market data serde tests 포함) => PASS
 - `cargo test -p astros-config` => PASS
+- `cargo test -p astros-ws` => PASS
 
 ## Engine market data polling
 - Added `AstrosEngine::start_market_data_polling(pairs, interval)` to store public market data in events table.
@@ -117,10 +118,14 @@ Date: 2026-02-01
     - `tests/raw/private_api_third_v1_rebates_maker_earnings_1769965147843.json` (system error)
     - `tests/raw/private_api_third_v1_rebates_maker_earnings_trade_1769965148059.json` (empty data)
 
+## Private query follow-up
+- Added minimal types for user lever and raw passthrough for list endpoints; maker earnings still system error.
+
 ## Raw Captures (public WS)
 - Command: `cargo run -p astros-ws --example capture_public_ws`
 - File: `tests/raw/ws_public_BTC-USD_1HOUR_1769964028610.json`
 - Note: required browser-like headers to bypass 403.
+- Note: capture showed `timestamp empty` errors until timestamp was included in subscribe payload.
 
 ## WS public subscribe support
 - Added public subscriptions and typed events: `PublicKline`, `PublicDepth`, `PublicTrade`.
