@@ -84,3 +84,11 @@ Date: 2026-02-01
   - `tests/raw/api_third_info_oi_pairName_BTC-USD_20260201_160649.json`
   - `tests/raw/api_third_v1_market_funding_current_pairName_BTC-USD_20260201_160649.json`
   - `tests/raw/api_third_v1_market_funding_history_pairName_BTC-USD_limit_100_20260201_160649.json`
+## Market data implementation prep
+- pairName は public market data の必須パラメータ（docs/01_EndpointDetails.md 2.4.x）。
+- raw 取得で pairName を付けると SUCCESS を確認。
+
+## Market data example run
+- Command: `cargo run -p astros-rest --example test_market_data`
+- Pair: BTC-USD, Kline period: 1HOUR
+- Result: index/mark/ticker/trades/depth/kline/oi/funding current/history 모두 SUCCESS

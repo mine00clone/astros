@@ -14,6 +14,7 @@
 
 pub mod balance;
 pub mod enums;
+pub mod market_data;
 pub mod orders;
 pub mod primitives;
 pub mod serde_helpers;
@@ -23,6 +24,7 @@ pub mod websocket;
 // Re-exports for convenience
 pub use balance::*;
 pub use enums::*;
+pub use market_data::*;
 pub use orders::*;
 pub use primitives::*;
 pub use trades::*;

@@ -198,6 +198,23 @@ impl AstrosRestClient {
         Ok(env.data)
     }
 
+    async fn get_public<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        params: BTreeMap<String, String>,
+    ) -> Result<T> {
+        let url = format!("{}{}", self.base_url, path);
+        let resp = self
+            .add_common_headers(self.http.get(&url))
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        let data = self.parse_response_value(resp).await?;
+        serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))
+    }
+
     /// POST with query parameters (used by most endpoints)
     async fn post_query<T: DeserializeOwned>(
         &self,
@@ -715,5 +732,109 @@ impl AstrosRestClient {
         let response: OrderHistoryResponse =
             serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
         Ok(Some(response))
+    }
+
+    // ========= Public Market Data =========
+
+    pub async fn index_price(&self, pair_name: PairName) -> Result<IndexPriceResponse> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        self.get_public("/api/third/info/indexPrice", params).await
+    }
+
+    pub async fn mark_price(&self, pair_name: PairName) -> Result<MarkPriceResponse> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        self.get_public("/api/third/info/markPrice", params).await
+    }
+
+    pub async fn ticker_24hr(&self, pair_name: PairName) -> Result<Ticker24hResponse> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        self.get_public("/api/third/info/ticker/24hr", params).await
+    }
+
+    pub async fn trades(
+        &self,
+        pair_name: PairName,
+        limit: Option<i32>,
+    ) -> Result<Vec<TradeItem>> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        if let Some(limit) = limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+        self.get_public("/api/third/info/trades", params).await
+    }
+
+    pub async fn depth(
+        &self,
+        pair_name: PairName,
+        limit: Option<i32>,
+    ) -> Result<DepthResponse> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        if let Some(limit) = limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+        self.get_public("/api/third/info/depth", params).await
+    }
+
+    pub async fn kline(
+        &self,
+        pair_name: PairName,
+        period: impl Into<String>,
+        end_time: Option<i64>,
+        limit: Option<i32>,
+    ) -> Result<Vec<KlineItem>> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        params.insert("period".into(), period.into());
+        if let Some(end_time) = end_time {
+            params.insert("endTime".into(), end_time.to_string());
+        }
+        if let Some(limit) = limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+        self.get_public("/api/third/info/kline", params).await
+    }
+
+    pub async fn open_interest(&self, pair_name: PairName) -> Result<Vec<OpenInterestItem>> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        self.get_public("/api/third/info/oi", params).await
+    }
+
+    pub async fn funding_current(&self, pair_name: PairName) -> Result<FundingCurrent> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        self.get_public("/api/third/v1/market/funding/current", params)
+            .await
+    }
+
+    pub async fn funding_history(
+        &self,
+        pair_name: PairName,
+        begin_time: Option<i64>,
+        end_time: Option<i64>,
+        id_le: Option<i64>,
+        limit: Option<i32>,
+    ) -> Result<Vec<FundingHistoryItem>> {
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        if let Some(begin_time) = begin_time {
+            params.insert("beginTime".into(), begin_time.to_string());
+        }
+        if let Some(end_time) = end_time {
+            params.insert("endTime".into(), end_time.to_string());
+        }
+        if let Some(id_le) = id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+        self.get_public("/api/third/v1/market/funding/history", params)
+            .await
     }
 }
