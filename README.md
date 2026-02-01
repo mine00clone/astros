@@ -144,7 +144,7 @@ use astros_ws::{AstrosWsClient, WsConfig};
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let config = WsConfig {
-        url: "wss://api.astros.ag/ws".to_string(),
+        url: "wss://api.astros.ag/api/market/ws".to_string(),
         api_key: "UK_your_api_key".to_string(),
         api_secret: "sk_your_api_secret".to_string(),
         ..Default::default()

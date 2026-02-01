@@ -17,29 +17,69 @@ use tokio::time::{sleep, Duration};
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
 
+    let base_url = std::env::var("ASTROS_BASE_URL")
+        .unwrap_or_else(|_| "https://api.astros.ag".to_string());
     let ws_url = std::env::var("ASTROS_WS_URL")
-        .unwrap_or_else(|_| "wss://api.astros.ag/ws".to_string());
+        .unwrap_or_else(|_| "wss://api.astros.ag/api/market/ws".to_string());
     let api_key = std::env::var("ASTROS_API_KEY")
         .expect("ASTROS_API_KEY not found in .env");
     let api_secret = std::env::var("ASTROS_API_SECRET")
         .expect("ASTROS_API_SECRET not found in .env");
+
+    // Sync server time first (CRITICAL for WebSocket subscriptions)
+    println!("⏰ Synchronizing with server time...");
+    let rest_client = astros_rest::AstrosRestClient::new(
+        base_url,
+        api_key.clone(),
+        api_secret.clone(),
+        None,
+    );
+
+    let time_offset = match rest_client.sync_server_time().await {
+        Ok(server_time) => {
+            let local_time = astros_rest::AstrosRestClient::now_ms();
+            let offset = server_time - local_time;
+            println!("✅ Server time synced!");
+            println!("   Server time: {}", server_time);
+            println!("   Local time:  {}", local_time);
+            println!("   Offset:      {} ms", offset);
+            println!();
+
+            if offset.abs() > 1000 {
+                println!("⚠️  WARNING: Time offset > 1 second.");
+                println!("   This may indicate system clock drift.");
+                println!("   Consider syncing system time with: sudo ntpdate -s time.nist.gov");
+                println!();
+            }
+
+            offset
+        }
+        Err(e) => {
+            println!("⚠️  Failed to sync server time: {}", e);
+            println!("   Using offset = 0, but WebSocket may fail...");
+            println!();
+            0
+        }
+    };
 
     println!("🚀 Astros WebSocket Test");
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     println!();
     println!("WebSocket URL: {}", ws_url);
     println!("API Key: {}...", &api_key[..15]);
+    println!("Time offset: {} ms", time_offset);
     println!();
 
     // Create event channel
     let (tx, mut rx) = mpsc::channel(100);
 
-    // Create WebSocket client
-    let client = Arc::new(WsClient::new(
+    // Create WebSocket client with time offset
+    let client = Arc::new(WsClient::with_time_offset(
         ws_url,
         api_key,
         api_secret,
         tx,
+        time_offset,
     ));
 
     // Add subscriptions

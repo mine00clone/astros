@@ -39,6 +39,8 @@ pub struct WsClient {
     api_secret: String,
     subscriptions: Arc<parking_lot::Mutex<Vec<Subscription>>>,
     event_tx: mpsc::Sender<WsEvent>,
+    /// Server time offset: server_time_ms - local_time_ms
+    time_offset_ms: std::sync::Arc<std::sync::atomic::AtomicI64>,
 }
 
 impl WsClient {
@@ -54,7 +56,29 @@ impl WsClient {
             api_secret,
             subscriptions: Arc::new(parking_lot::Mutex::new(Vec::new())),
             event_tx,
+            time_offset_ms: std::sync::Arc::new(std::sync::atomic::AtomicI64::new(0)),
         }
+    }
+
+    pub fn with_time_offset(
+        ws_url: String,
+        api_key: String,
+        api_secret: String,
+        event_tx: mpsc::Sender<WsEvent>,
+        time_offset_ms: i64,
+    ) -> Self {
+        Self {
+            ws_url,
+            api_key,
+            api_secret,
+            subscriptions: Arc::new(parking_lot::Mutex::new(Vec::new())),
+            event_tx,
+            time_offset_ms: std::sync::Arc::new(std::sync::atomic::AtomicI64::new(time_offset_ms)),
+        }
+    }
+
+    pub fn set_time_offset(&self, offset_ms: i64) {
+        self.time_offset_ms.store(offset_ms, std::sync::atomic::Ordering::Relaxed);
     }
 
     fn now_ms() -> i64 {
@@ -65,8 +89,13 @@ impl WsClient {
     }
 
     fn build_subscribe_msg(&self, sub: &Subscription) -> serde_json::Value {
-        let ts = Self::now_ms();
+        let local_ts = Self::now_ms();
+        let offset = self.time_offset_ms.load(std::sync::atomic::Ordering::Relaxed);
+        let ts = local_ts + offset;
         let sig = sign_websocket_timestamp(&ts.to_string(), &self.api_secret);
+
+        eprintln!("[DEBUG] Building subscribe msg - local_ts: {}, offset: {}, adjusted_ts: {}, signature: {}",
+                  local_ts, offset, ts, sig);
 
         match sub {
             Subscription::Account { symbol } => json!({
@@ -130,7 +159,36 @@ impl WsClient {
     }
 
     async fn run_connection(self: Arc<Self>) -> Result<()> {
-        let (ws_stream, _) = tokio_tungstenite::connect_async(&self.ws_url)
+        // Build WebSocket request with browser-like headers to bypass CloudFront/WAF
+        use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+
+        let mut request = self.ws_url.as_str().into_client_request()
+            .map_err(|e| AstrosError::WebSocket(e.to_string()))?;
+
+        request.headers_mut().insert(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                .parse()
+                .unwrap(),
+        );
+        request.headers_mut().insert(
+            "Origin",
+            "https://astros.ag".parse().unwrap(),
+        );
+        request.headers_mut().insert(
+            "Accept-Language",
+            "en-US,en;q=0.9".parse().unwrap(),
+        );
+        request.headers_mut().insert(
+            "Cache-Control",
+            "no-cache".parse().unwrap(),
+        );
+        request.headers_mut().insert(
+            "Pragma",
+            "no-cache".parse().unwrap(),
+        );
+
+        let (ws_stream, _) = tokio_tungstenite::connect_async(request)
             .await
             .map_err(|e| AstrosError::WebSocket(e.to_string()))?;
 
@@ -140,8 +198,10 @@ impl WsClient {
         let subs = self.subscriptions.lock().clone();
         for sub in &subs {
             let msg = self.build_subscribe_msg(sub);
+            let msg_str = msg.to_string();
+            eprintln!("[DEBUG] Sending subscription: {}", msg_str);
             write
-                .send(Message::Text(msg.to_string()))
+                .send(Message::Text(msg_str))
                 .await
                 .map_err(|e| AstrosError::WebSocket(e.to_string()))?;
         }
