@@ -5,6 +5,7 @@
 
 # Database & Data
 data/
+tests/raw/
 *.db
 *.db-shm
 *.db-wal

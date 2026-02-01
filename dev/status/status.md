@@ -54,3 +54,18 @@ Date: 2026-02-01
 - `POST /api/third/order/callMarginAmount` (add/reduce margin)
 - `POST /api/third/hot/order/batchCreateWithRes` (creates orders)
 
+
+## Raw Captures (public endpoints)
+- Script: `tests/raw/capture_public_endpoints.sh`
+- Timestamp (UTC): 20260201_160050
+- Files:
+  - `tests/raw/api_third_info_indexPrice_20260201_160050.json`
+  - `tests/raw/api_third_info_markPrice_20260201_160050.json`
+  - `tests/raw/api_third_info_ticker_24hr_20260201_160050.json`
+  - `tests/raw/api_third_info_trades_20260201_160050.json`
+  - `tests/raw/api_third_info_depth_20260201_160050.json`
+  - `tests/raw/api_third_info_kline_20260201_160050.json`
+  - `tests/raw/api_third_info_oi_20260201_160050.json`
+  - `tests/raw/api_third_v1_market_funding_current_20260201_160050.json`
+  - `tests/raw/api_third_v1_market_funding_history_20260201_160050.json`
+
