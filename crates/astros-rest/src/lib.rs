@@ -8,6 +8,7 @@ use astros_signing::{build_canonical_json, sign_query_params_with_string, sign_r
 use astros_types::*;
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
 use serde::de::DeserializeOwned;
+use serde_json::Value as JsonValue;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -173,6 +174,30 @@ impl AstrosRestClient {
         Ok(env.data)
     }
 
+    async fn parse_response_value(&self, resp: reqwest::Response) -> Result<JsonValue> {
+        let text = resp
+            .text()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        #[derive(serde::Deserialize)]
+        struct Envelope {
+            error: bool,
+            code: i32,
+            msg: String,
+            data: JsonValue,
+        }
+
+        let env: Envelope =
+            serde_json::from_str(&text).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+
+        if env.code != 200 || env.error {
+            return Err(AstrosError::api(env.code, env.msg));
+        }
+
+        Ok(env.data)
+    }
+
     /// POST with query parameters (used by most endpoints)
     async fn post_query<T: DeserializeOwned>(
         &self,
@@ -193,6 +218,28 @@ impl AstrosRestClient {
             .map_err(|e| AstrosError::Http(e.to_string()))?;
 
         self.parse_response(resp).await
+    }
+
+    /// POST with query parameters, returning None if API returns null data
+    async fn post_query_value(
+        &self,
+        path: &str,
+        params: BTreeMap<String, String>,
+    ) -> Result<JsonValue> {
+        let (query_str, sig) = sign_query_params_with_string(&params, &self.api_secret);
+        let url = format!("{}{}?{}", self.base_url, path, query_str);
+
+        let headers = self.build_headers(&sig, "text/plain")?;
+
+        let resp = self
+            .add_common_headers(self.http.post(&url))
+            .headers(headers)
+            .body("")
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        self.parse_response_value(resp).await
     }
 
     /// POST with JSON body
@@ -237,6 +284,27 @@ impl AstrosRestClient {
             .map_err(|e| AstrosError::Http(e.to_string()))?;
 
         self.parse_response(resp).await
+    }
+
+    /// GET with query parameters, returning None if API returns null data
+    async fn get_query_value(
+        &self,
+        path: &str,
+        params: BTreeMap<String, String>,
+    ) -> Result<JsonValue> {
+        let (query_str, sig) = sign_query_params_with_string(&params, &self.api_secret);
+        let url = format!("{}{}?{}", self.base_url, path, query_str);
+
+        let headers = self.build_headers(&sig, "application/x-www-form-urlencoded")?;
+
+        let resp = self
+            .add_common_headers(self.http.get(&url))
+            .headers(headers)
+            .send()
+            .await
+            .map_err(|e| AstrosError::Http(e.to_string()))?;
+
+        self.parse_response_value(resp).await
     }
 
     // ========= Order Operations =========
@@ -349,6 +417,75 @@ impl AstrosRestClient {
         self.post_query("/api/third/hot/order/balance", params).await
     }
 
+    /// Get account balance, returning None if API returns null data
+    pub async fn balance_optional(&self, request: BalanceRequest) -> Result<Option<BalanceResponse>> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("symbol".into(), request.symbol.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        let data = self.post_query_value("/api/third/hot/order/balance", params).await?;
+        if data.is_null() {
+            return Ok(None);
+        }
+        if let Some(obj) = data.as_object() {
+            if obj.is_empty() {
+                return Ok(None);
+            }
+        }
+        match serde_json::from_value::<BalanceResponse>(data.clone()) {
+            Ok(balance) => Ok(Some(balance)),
+            Err(_) => {
+                #[derive(serde::Deserialize)]
+                #[serde(rename_all = "camelCase")]
+                struct BalanceResponseAlt {
+                    #[serde(
+                        deserialize_with = "astros_types::serde_helpers::deserialize_decimal",
+                    )]
+                    available_amount: rust_decimal::Decimal,
+                    #[serde(
+                        deserialize_with = "astros_types::serde_helpers::deserialize_decimal",
+                    )]
+                    frozen_amount: rust_decimal::Decimal,
+                    #[serde(
+                        deserialize_with = "astros_types::serde_helpers::deserialize_decimal_option",
+                        default
+                    )]
+                    amount: Option<rust_decimal::Decimal>,
+                    symbol: Symbol,
+                    #[serde(default)]
+                    log_id: Option<LogId>,
+                }
+
+                let alt: BalanceResponseAlt =
+                    serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+
+                let computed_amount = alt
+                    .amount
+                    .unwrap_or_else(|| alt.available_amount + alt.frozen_amount);
+
+                Ok(Some(BalanceResponse {
+                    amount: computed_amount,
+                    available_amount: alt.available_amount,
+                    frozen_amount: alt.frozen_amount,
+                    log_id: alt.log_id.unwrap_or_else(|| LogId::new(0)),
+                    symbol: alt.symbol,
+                }))
+            }
+        }
+    }
+
+    /// Get raw balance data as JSON (useful for debugging schema mismatches)
+    pub async fn balance_raw(&self, request: BalanceRequest) -> Result<JsonValue> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("symbol".into(), request.symbol.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query_value("/api/third/hot/order/balance", params)
+            .await
+    }
+
     /// List current open orders
     pub async fn list_open_orders(&self, request: ListOrdersRequest) -> Result<ListOrdersResponse> {
         let ts = self.timestamp_ms();
@@ -370,6 +507,50 @@ impl AstrosRestClient {
         }
 
         self.post_query("/api/third/order/selectContractCurrentEntrustList", params).await
+    }
+
+    /// List current open orders, returning None if API returns null data
+    pub async fn list_open_orders_optional(
+        &self,
+        request: ListOrdersRequest,
+    ) -> Result<Option<ListOrdersResponse>> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), request.pair_name.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(page_no) = request.page_no {
+            params.insert("pageNo".into(), page_no.to_string());
+        }
+        if let Some(page_size) = request.page_size {
+            params.insert("pageSize".into(), page_size.to_string());
+        }
+        if let Some(begin) = request.begin_timestamp {
+            params.insert("beginTimestamp".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_timestamp {
+            params.insert("endTimestamp".into(), end.to_string());
+        }
+
+        let data = self
+            .post_query_value("/api/third/order/selectContractCurrentEntrustList", params)
+            .await?;
+
+        if data.is_null() {
+            return Ok(None);
+        }
+        if data.is_array() {
+            let orders: Vec<QueryOrderResponse> =
+                serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+            return Ok(Some(ListOrdersResponse {
+                total: orders.len() as i32,
+                orders,
+            }));
+        }
+
+        let response: ListOrdersResponse =
+            serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+        Ok(Some(response))
     }
 
     /// Query specific order
@@ -410,6 +591,52 @@ impl AstrosRestClient {
         self.get_query("/api/third/v1/trade/fillHistory", params).await
     }
 
+    /// Get fill history, returning None if API returns null data
+    pub async fn fill_history_optional(
+        &self,
+        request: FillHistoryRequest,
+    ) -> Result<Option<FillHistoryResponse>> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(pair) = request.pair_name {
+            params.insert("pairName".into(), pair.to_string());
+        }
+        if let Some(symbol) = request.symbol {
+            params.insert("symbol".into(), symbol.to_string());
+        }
+        if let Some(begin) = request.begin_time {
+            params.insert("beginTime".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_time {
+            params.insert("endTime".into(), end.to_string());
+        }
+        if let Some(id_le) = request.id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = request.limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+
+        let data = self
+            .get_query_value("/api/third/v1/trade/fillHistory", params)
+            .await?;
+
+        if data.is_null() {
+            return Ok(None);
+        }
+        if data.is_array() {
+            let fills: Vec<Fill> =
+                serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+            return Ok(Some(FillHistoryResponse { fills }));
+        }
+
+        let response: FillHistoryResponse =
+            serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+        Ok(Some(response))
+    }
+
     /// Get order history
     pub async fn order_history(&self, request: OrderHistoryRequest) -> Result<OrderHistoryResponse> {
         let ts = self.timestamp_ms();
@@ -439,5 +666,54 @@ impl AstrosRestClient {
         }
 
         self.get_query("/api/third/v1/orders/histories", params).await
+    }
+
+    /// Get order history, returning None if API returns null data
+    pub async fn order_history_optional(
+        &self,
+        request: OrderHistoryRequest,
+    ) -> Result<Option<OrderHistoryResponse>> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(pair) = request.pair_name {
+            params.insert("pairName".into(), pair.to_string());
+        }
+        if let Some(symbol) = request.symbol {
+            params.insert("symbol".into(), symbol.to_string());
+        }
+        if let Some(begin) = request.begin_time {
+            params.insert("beginTime".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_time {
+            params.insert("endTime".into(), end.to_string());
+        }
+        if let Some(id_le) = request.id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = request.limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+        if let Some(sort) = request.sort {
+            params.insert("sort".into(), sort.to_string());
+        }
+
+        let data = self
+            .get_query_value("/api/third/v1/orders/histories", params)
+            .await?;
+
+        if data.is_null() {
+            return Ok(None);
+        }
+        if data.is_array() {
+            let orders: Vec<HistoricalOrder> =
+                serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+            return Ok(Some(OrderHistoryResponse { orders }));
+        }
+
+        let response: OrderHistoryResponse =
+            serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+        Ok(Some(response))
     }
 }

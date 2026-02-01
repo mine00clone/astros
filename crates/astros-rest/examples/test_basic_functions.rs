@@ -23,6 +23,8 @@ async fn main() -> Result<()> {
         .expect("ASTROS_API_KEY not found in .env");
     let api_secret = std::env::var("ASTROS_API_SECRET")
         .expect("ASTROS_API_SECRET not found in .env");
+    let account_symbol = std::env::var("ASTROS_ACCOUNT_SYMBOL").unwrap_or_else(|_| "USD".to_string());
+    let pair = std::env::var("ASTROS_PAIR").unwrap_or_else(|_| "BTC-USD".to_string());
 
     println!("🚀 Astros REST API Basic Functions Test");
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
@@ -54,15 +56,15 @@ async fn main() -> Result<()> {
     }
     println!();
 
-    // Test 2: Get USDT balance
-    println!("💰 Test 2: USDT Balance");
+    // Test 2: Get account balance
+    println!("💰 Test 2: Balance");
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     let balance_req = BalanceRequest {
-        symbol: Symbol::from("USDT"),
+        symbol: Symbol::from(account_symbol.as_str()),
         timestamp: None,
     };
-    match client.balance(balance_req).await {
-        Ok(balance) => {
+    match client.balance_optional(balance_req).await {
+        Ok(Some(balance)) => {
             println!("✅ Balance retrieved:");
             println!("   Symbol: {}", balance.symbol.as_str());
             println!("   Total: {}", balance.amount);
@@ -70,26 +72,35 @@ async fn main() -> Result<()> {
             println!("   Frozen: {}", balance.frozen_amount);
             println!("   Log ID: {}", balance.log_id.as_i64());
         }
+        Ok(None) => {
+            println!("✅ No balance data (data = null)");
+        }
         Err(e) => {
             println!("❌ Failed to get balance: {}", e);
+            if let Ok(raw) = client.balance_raw(BalanceRequest {
+                symbol: Symbol::from(account_symbol.as_str()),
+                timestamp: None,
+            }).await {
+                println!("   Raw balance data: {}", serde_json::to_string(&raw).unwrap_or_default());
+            }
             println!("   This might be expected if you haven't deposited funds yet");
         }
     }
     println!();
 
-    // Test 3: List open orders for BTC-USDT-PERP
-    println!("📊 Test 3: Open Orders (BTC-USDT-PERP)");
+    // Test 3: List open orders for pair
+    println!("📊 Test 3: Open Orders ({})", pair);
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     let list_req = ListOrdersRequest {
-        pair_name: PairName::from("BTC-USDT-PERP"),
+        pair_name: PairName::from(pair.as_str()),
         page_no: Some(1),
         page_size: Some(10),
         begin_timestamp: None,
         end_timestamp: None,
         timestamp: None,
     };
-    match client.list_open_orders(list_req).await {
-        Ok(response) => {
+    match client.list_open_orders_optional(list_req).await {
+        Ok(Some(response)) => {
             if response.orders.is_empty() {
                 println!("✅ No open orders (expected for new account)");
             } else {
@@ -103,6 +114,9 @@ async fn main() -> Result<()> {
                 }
             }
         }
+        Ok(None) => {
+            println!("✅ No open orders (data = null)");
+        }
         Err(e) => {
             println!("❌ Failed to list open orders: {}", e);
         }
@@ -110,10 +124,10 @@ async fn main() -> Result<()> {
     println!();
 
     // Test 4: Get fill history
-    println!("📈 Test 4: Fill History (last 10 fills)");
+    println!("📈 Test 4: Fill History (last 10 fills, {})", pair);
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     let fill_req = FillHistoryRequest {
-        pair_name: Some(PairName::from("BTC-USDT-PERP")),
+        pair_name: Some(PairName::from(pair.as_str())),
         symbol: None,
         begin_time: None,
         end_time: None,
@@ -121,8 +135,8 @@ async fn main() -> Result<()> {
         limit: Some(10),
         timestamp: None,
     };
-    match client.fill_history(fill_req).await {
-        Ok(response) => {
+    match client.fill_history_optional(fill_req).await {
+        Ok(Some(response)) => {
             if response.fills.is_empty() {
                 println!("✅ No fill history (expected for new account)");
             } else {
@@ -136,6 +150,9 @@ async fn main() -> Result<()> {
                 }
             }
         }
+        Ok(None) => {
+            println!("✅ No fill history (data = null)");
+        }
         Err(e) => {
             println!("❌ Failed to get fill history: {}", e);
         }
@@ -143,10 +160,10 @@ async fn main() -> Result<()> {
     println!();
 
     // Test 5: Get order history
-    println!("📜 Test 5: Order History (last 10 orders)");
+    println!("📜 Test 5: Order History (last 10 orders, {})", pair);
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     let history_req = OrderHistoryRequest {
-        pair_name: Some(PairName::from("BTC-USDT-PERP")),
+        pair_name: Some(PairName::from(pair.as_str())),
         symbol: None,
         begin_time: None,
         end_time: None,
@@ -155,8 +172,8 @@ async fn main() -> Result<()> {
         sort: None,
         timestamp: None,
     };
-    match client.order_history(history_req).await {
-        Ok(response) => {
+    match client.order_history_optional(history_req).await {
+        Ok(Some(response)) => {
             if response.orders.is_empty() {
                 println!("✅ No order history (expected for new account)");
             } else {
@@ -169,6 +186,9 @@ async fn main() -> Result<()> {
                     println!("   ---");
                 }
             }
+        }
+        Ok(None) => {
+            println!("✅ No order history (data = null)");
         }
         Err(e) => {
             println!("❌ Failed to get order history: {}", e);
