@@ -50,15 +50,15 @@ Store secrets in local `.env` files only, never in version control. When sharing
 
 ## Conventions for Creating Design Documents During Development
 When I conduct development work, I always prepare several types of design documents before implementation. Each document has a clear purpose and role, and they are organized and managed according to the following rules. There are four types of documents that serve as references during implementation:
-#### Planning Document (docs/planning)
+#### Planning Document (dev/planning)
 Describes the steps toward major goals and defines the overall implementation direction and framework.
 #### Implementation Guide (placed in the project root)
 Divides the planning document into medium-sized units such as phases and summarizes the implementation policy and key considerations. This document is intended for management purposes and serves as a parent document overseeing all task lists.
-#### Task List (docs/impl)
-Breaks down the implementation guide into issue-level units and describes specific work details. Each file should be named in a way that clearly indicates which implementation guide it belongs to, for example: docs/impl/impl_guide_120_issueA_feature_kernel_refactor.md. This document lists all related files, functions, and structures comprehensively, defines their names and expected behaviors, identifies areas affected by changes, and determines responses according to their importance. Progress is managed through checklists.
+#### Task List (dev/impl)
+Breaks down the implementation guide into issue-level units and describes specific work details. Each file should be named in a way that clearly indicates which implementation guide it belongs to, for example: dev/impl/impl_guide_120_issueA_feature_kernel_refactor.md. This document lists all related files, functions, and structures comprehensively, defines their names and expected behaviors, identifies areas affected by changes, and determines responses according to their importance. Progress is managed through checklists.
 
-#### Discussion (docs/discussion)
-Organizes items that must be confirmed before implementation and is used to request clarification or decisions from me (the project manager) in order to finalize the approach. Each file is created with a sequential number, for example: docs/discussion/discussion_XXX.md. After receiving feedback from me, the agreed content is reflected first in the implementation guide and then in the task list. (The detailed requirements for what to include in a discussion document will be defined separately.)
+#### Discussion (dev/discussion)
+Organizes items that must be confirmed before implementation and is used to request clarification or decisions from me (the project manager) in order to finalize the approach. Each file is created with a sequential number, for example: dev/discussion/discussion_XXX.md. After receiving feedback from me, the agreed content is reflected first in the implementation guide and then in the task list. (The detailed requirements for what to include in a discussion document will be defined separately.)
 
 ### Implementation Guide Details
 Implementation guides are created in the project root using the format: impl_guide_<serial_number>.md (e.g., impl_guide_120.md). This document is intended to manage all related task lists and focuses on the following items rather than detailed explanations: Checklists, Key points and precautions, Implementation policy, Verification methods, Goals and objectives, and Task breakdown.
