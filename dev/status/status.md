@@ -69,3 +69,18 @@ Date: 2026-02-01
   - `tests/raw/api_third_v1_market_funding_current_20260201_160050.json`
   - `tests/raw/api_third_v1_market_funding_history_20260201_160050.json`
 
+## Raw Captures (public endpoints with params)
+- Script: `tests/raw/capture_public_endpoints.sh`
+- Timestamp (UTC): 20260201_160649
+- Pair: BTC-USD, Kline period: 1HOUR
+- Result: all endpoints returned SUCCESS with data (system error resolved by required query params)
+- Files:
+  - `tests/raw/api_third_info_indexPrice_pairName_BTC-USD_20260201_160649.json`
+  - `tests/raw/api_third_info_markPrice_pairName_BTC-USD_20260201_160649.json`
+  - `tests/raw/api_third_info_ticker_24hr_pairName_BTC-USD_20260201_160649.json`
+  - `tests/raw/api_third_info_trades_pairName_BTC-USD_limit_50_20260201_160649.json`
+  - `tests/raw/api_third_info_depth_pairName_BTC-USD_limit_20_20260201_160649.json`
+  - `tests/raw/api_third_info_kline_pairName_BTC-USD_period_1HOUR_limit_20_20260201_160649.json`
+  - `tests/raw/api_third_info_oi_pairName_BTC-USD_20260201_160649.json`
+  - `tests/raw/api_third_v1_market_funding_current_pairName_BTC-USD_20260201_160649.json`
+  - `tests/raw/api_third_v1_market_funding_history_pairName_BTC-USD_limit_100_20260201_160649.json`
