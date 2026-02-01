@@ -67,6 +67,9 @@ async fn main() -> Result<()> {
     let pair = std::env::var("ASTROS_PAIR").unwrap_or_else(|_| "SUI-USD".to_string());
     let price = std::env::var("ASTROS_ORDER_PRICE").context("ASTROS_ORDER_PRICE not set")?;
     let quantity = std::env::var("ASTROS_ORDER_QTY").context("ASTROS_ORDER_QTY not set")?;
+    let lever = std::env::var("ASTROS_ORDER_LEVER").unwrap_or_else(|_| "1".to_string());
+    let position_type =
+        std::env::var("ASTROS_POSITION_TYPE").unwrap_or_else(|_| "3".to_string());
 
     let ts = astros_rest::AstrosRestClient::now_ms().to_string();
     let client_order_id = ts.clone();
@@ -76,10 +79,10 @@ async fn main() -> Result<()> {
     params.insert("clientOrderId".into(), client_order_id);
     params.insert("price".into(), price);
     params.insert("quantity".into(), quantity);
-    params.insert("lever".into(), "1".to_string());
+    params.insert("lever".into(), lever);
     params.insert("isLong".into(), "true".to_string());
     params.insert("isMarket".into(), "false".to_string());
-    params.insert("positionType".into(), "3".to_string()); // one-way isolated
+    params.insert("positionType".into(), position_type);
     params.insert("matchType".into(), "4".to_string()); // POST_ONLY
     params.insert("timestamp".into(), ts);
 

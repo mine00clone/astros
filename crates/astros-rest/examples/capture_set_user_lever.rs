@@ -77,13 +77,13 @@ async fn main() -> Result<()> {
     params.insert("timestamp".into(), ts.clone());
 
     let (query_str, sig) = sign_query_params_with_string(&params, &api_secret);
-    let url = format!("{}/api/third/v1/trade/setUserLever?{}", base_url, query_str);
+    let url = format!("{}/api/third/v1/trade/setUserLever", base_url);
     let headers = build_headers(&api_key, &sig, "application/x-www-form-urlencoded")?;
 
     let resp = reqwest::Client::new()
         .post(&url)
         .headers(headers)
-        .body("")
+        .body(query_str.clone())
         .send()
         .await
         .context("setUserLever failed")?;
