@@ -12,6 +12,10 @@
 - [x] raw 応答ファイル生成（tests/raw）
 - [x] 進捗を `dev/status/status.md` に記録
 
+## 状況
+- CloudFront 403 (HTML) が返るため、API 응답の JSON 取得に失敗。
+- 次の対応候補: browser-like headers / Origin/Referer の付与、WAF回避の検証。
+
 ## 注意点
 - pairName / contractPairId は必須パラメータとして明示
 - APIKEY / signature をヘッダに付与

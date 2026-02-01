@@ -13,6 +13,7 @@ astros-rest = { path = "../astros-rest" }
 astros-ws = { path = "../astros-ws" }
 astros-state = { path = "../astros-state" }
 astros-store = { path = "../astros-store" }
+astros-config = { path = "../astros-config" }
 
 tokio = { workspace = true }
 serde_json = { workspace = true }

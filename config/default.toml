@@ -59,6 +59,21 @@ orders_history_poll_interval_ms = 60000
 # Maximum number of records per query
 max_records_per_query = 500
 
+[market_data]
+# Enable public market data polling
+enabled = false
+# Pairs to poll (pairName is required)
+pairs = ["BTC-USD"]
+# Polling interval in milliseconds
+interval_ms = 15000
+# Kline period (e.g. 1MIN, 1HOUR, 1DAY)
+kline_period = "1HOUR"
+# Limits
+trades_limit = 50
+depth_limit = 20
+kline_limit = 20
+funding_history_limit = 100
+
 [logging]
 # Log level: trace, debug, info, warn, error
 level = "info"

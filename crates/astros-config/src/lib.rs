@@ -33,6 +33,7 @@ pub struct AstrosConfig {
     pub rest: RestConfig,
     pub reconcile: ReconcileConfig,
     pub history: HistoryConfig,
+    pub market_data: MarketDataConfig,
     pub logging: LoggingConfig,
 
     /// API credentials (loaded from environment)
@@ -87,6 +88,18 @@ pub struct HistoryConfig {
     pub fills_poll_interval_ms: u64,
     pub orders_history_poll_interval_ms: u64,
     pub max_records_per_query: u32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MarketDataConfig {
+    pub enabled: bool,
+    pub pairs: Vec<String>,
+    pub interval_ms: u64,
+    pub kline_period: String,
+    pub trades_limit: u32,
+    pub depth_limit: u32,
+    pub kline_limit: u32,
+    pub funding_history_limit: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -235,6 +248,16 @@ mod tests {
             fills_poll_interval_ms = 15000
             orders_history_poll_interval_ms = 60000
             max_records_per_query = 500
+
+            [market_data]
+            enabled = false
+            pairs = ["BTC-USD"]
+            interval_ms = 15000
+            kline_period = "1HOUR"
+            trades_limit = 50
+            depth_limit = 20
+            kline_limit = 20
+            funding_history_limit = 100
 
             [logging]
             level = "info"

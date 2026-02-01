@@ -9,6 +9,7 @@
 
 ## 実装タスク
 - [x] `start_market_data_polling` を追加（pairs, interval）
+- [x] config 連携（market_data セクション）
 - [x] index/mark/ticker/trades/depth/kline/oi/funding を取得
 - [x] store.store_event に保存（event_type を明示）
 - [x] 進捗を `dev/status/status.md` に記録

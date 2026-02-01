@@ -12,6 +12,7 @@ use astros_state::AstrosState;
 use astros_store::AstrosStore;
 use astros_types::*;
 use astros_ws::{Subscription, WsClient, WsEvent};
+use astros_config::MarketDataConfig;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc;
@@ -23,6 +24,15 @@ pub struct AstrosEngine {
     state: Arc<AstrosState>,
     store: Arc<AstrosStore>,
     event_rx: mpsc::Receiver<WsEvent>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MarketDataPollOptions {
+    pub trades_limit: i32,
+    pub depth_limit: i32,
+    pub kline_period: String,
+    pub kline_limit: i32,
+    pub funding_history_limit: i32,
 }
 
 pub struct EngineConfig {
@@ -78,9 +88,15 @@ impl AstrosEngine {
 
     /// Start polling public market data and store raw events.
     /// Caller must provide pairs (pairName is required by API).
-    pub fn start_market_data_polling(&self, pairs: Vec<PairName>, interval: Duration) {
+    pub fn start_market_data_polling(
+        &self,
+        pairs: Vec<PairName>,
+        interval: Duration,
+        options: MarketDataPollOptions,
+    ) {
         let rest = self.rest.clone();
         let store = self.store.clone();
+        let options = options.clone();
 
         tokio::spawn(async move {
             let mut ticker = interval(interval);
@@ -125,7 +141,7 @@ impl AstrosEngine {
                         }
                     }
 
-                    if let Ok(trades) = rest.trades(pair.clone(), Some(50)).await {
+                    if let Ok(trades) = rest.trades(pair.clone(), Some(options.trades_limit)).await {
                         if let Ok(json) = serde_json::to_string(&trades) {
                             let _ = store
                                 .store_event(
@@ -137,7 +153,7 @@ impl AstrosEngine {
                         }
                     }
 
-                    if let Ok(depth) = rest.depth(pair.clone(), Some(20)).await {
+                    if let Ok(depth) = rest.depth(pair.clone(), Some(options.depth_limit)).await {
                         if let Ok(json) = serde_json::to_string(&depth) {
                             let _ = store
                                 .store_event(
@@ -149,7 +165,15 @@ impl AstrosEngine {
                         }
                     }
 
-                    if let Ok(kline) = rest.kline(pair.clone(), "1HOUR", None, Some(20)).await {
+                    if let Ok(kline) = rest
+                        .kline(
+                            pair.clone(),
+                            options.kline_period.clone(),
+                            None,
+                            Some(options.kline_limit),
+                        )
+                        .await
+                    {
                         if let Ok(json) = serde_json::to_string(&kline) {
                             let _ = store
                                 .store_event(
@@ -185,8 +209,13 @@ impl AstrosEngine {
                         }
                     }
 
-                    if let Ok(funding_history) =
-                        rest.funding_history(pair.clone(), None, None, None, Some(100)).await
+                    if let Ok(funding_history) = rest.funding_history(
+                        pair.clone(),
+                        None,
+                        None,
+                        None,
+                        Some(options.funding_history_limit),
+                    ).await
                     {
                         if let Ok(json) = serde_json::to_string(&funding_history) {
                             let _ = store
@@ -201,6 +230,34 @@ impl AstrosEngine {
                 }
             }
         });
+    }
+
+    /// Start polling public market data using config values.
+    pub fn start_market_data_polling_from_config(&self, config: &MarketDataConfig) {
+        if !config.enabled {
+            return;
+        }
+
+        let pairs = config
+            .pairs
+            .iter()
+            .cloned()
+            .map(PairName::from)
+            .collect::<Vec<_>>();
+
+        let options = MarketDataPollOptions {
+            trades_limit: config.trades_limit as i32,
+            depth_limit: config.depth_limit as i32,
+            kline_period: config.kline_period.clone(),
+            kline_limit: config.kline_limit as i32,
+            funding_history_limit: config.funding_history_limit as i32,
+        };
+
+        self.start_market_data_polling(
+            pairs,
+            Duration::from_millis(config.interval_ms),
+            options,
+        );
     }
 
     /// Start the engine (blocks until stopped)

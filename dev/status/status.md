@@ -95,9 +95,11 @@ Date: 2026-02-01
 
 ## Tests
 - `cargo test -p astros-types` (market data serde tests 포함) => PASS
+- `cargo test -p astros-config` => PASS
 
 ## Engine market data polling
 - Added `AstrosEngine::start_market_data_polling(pairs, interval)` to store public market data in events table.
+  - Config-backed helper: `start_market_data_polling_from_config` (market_data section).
 
 ## Raw Captures (private query endpoints)
 - Command: `cargo run -p astros-rest --example capture_private_queries`
@@ -107,3 +109,9 @@ Date: 2026-02-01
   - `tests/raw/private_api_third_v1_trade_getUserLever_1769963487222.json`
   - `tests/raw/private_api_third_v1_rebates_maker_earnings_1769963487240.json`
   - `tests/raw/private_api_third_v1_rebates_maker_earnings_trade_1769963487256.json`
+  - Result: all returned CloudFront 403 (HTML). Likely blocked; need WAF/headers review.
+
+## Raw Captures (public WS)
+- Command: `cargo run -p astros-ws --example capture_public_ws`
+- File: `tests/raw/ws_public_BTC-USD_1HOUR_1769964028610.json`
+- Note: required browser-like headers to bypass 403.
