@@ -25,6 +25,8 @@ async fn main() -> anyhow::Result<()> {
         .expect("ASTROS_API_KEY not found in .env");
     let api_secret = std::env::var("ASTROS_API_SECRET")
         .expect("ASTROS_API_SECRET not found in .env");
+    let account_symbol = std::env::var("ASTROS_ACCOUNT_SYMBOL").unwrap_or_else(|_| "USD".to_string());
+    let pair = std::env::var("ASTROS_PAIR").unwrap_or_else(|_| "BTC-USD".to_string());
 
     // Sync server time first (CRITICAL for WebSocket subscriptions)
     println!("⏰ Synchronizing with server time...");
@@ -85,22 +87,16 @@ async fn main() -> anyhow::Result<()> {
     // Add subscriptions
     println!("📡 Setting up subscriptions...");
     client.add_subscription(Subscription::Account {
-        symbol: "USDT".to_string(),
+        symbol: account_symbol.clone(),
     });
-    client.add_subscription(Subscription::Entrust {
-        pair: "BTC-USDT-PERP".to_string(),
-    });
-    client.add_subscription(Subscription::Position {
-        pair: "BTC-USDT-PERP".to_string(),
-    });
-    client.add_subscription(Subscription::DealUser {
-        pair: "BTC-USDT-PERP".to_string(),
-    });
+    client.add_subscription(Subscription::Entrust { pair: pair.clone() });
+    client.add_subscription(Subscription::Position { pair: pair.clone() });
+    client.add_subscription(Subscription::DealUser { pair: pair.clone() });
     println!("✅ Subscriptions added:");
-    println!("   • Account (USDT)");
-    println!("   • Orders (BTC-USDT-PERP)");
-    println!("   • Positions (BTC-USDT-PERP)");
-    println!("   • Trades (BTC-USDT-PERP)");
+    println!("   • Account ({})", account_symbol);
+    println!("   • Orders ({})", pair);
+    println!("   • Positions ({})", pair);
+    println!("   • Trades ({})", pair);
     println!();
 
     // Start WebSocket client in background
@@ -113,6 +109,9 @@ async fn main() -> anyhow::Result<()> {
     println!();
 
     let mut event_count = 0;
+    let mut ack_count = 0;
+    let mut raw_error_count = 0;
+    let expected_acks = 4;
     let max_runtime = Duration::from_secs(30);
     let start_time = std::time::Instant::now();
 
@@ -131,6 +130,7 @@ async fn main() -> anyhow::Result<()> {
                         println!();
                     }
                     WsEvent::Ack(_msg) => {
+                        ack_count += 1;
                         println!("✓ Subscription acknowledged");
                     }
                     WsEvent::Account(account) => {
@@ -186,7 +186,20 @@ async fn main() -> anyhow::Result<()> {
                         println!("🔄 Reconnecting...");
                     }
                     WsEvent::Raw(val) => {
-                        println!("📦 Raw message: {}", serde_json::to_string_pretty(&val).unwrap_or_default());
+                        if let Some(success) = val.get("success").and_then(|v| v.as_bool()) {
+                            if !success {
+                                raw_error_count += 1;
+                                let msg = val
+                                    .get("msg")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("unknown error");
+                                println!("❌ Subscription error: {}", msg);
+                            } else {
+                                println!("✓ Raw success message");
+                            }
+                        } else {
+                            println!("📦 Raw message: {}", serde_json::to_string_pretty(&val).unwrap_or_default());
+                        }
                         println!();
                     }
                 }
@@ -202,6 +215,8 @@ async fn main() -> anyhow::Result<()> {
     println!("✅ WebSocket test completed!");
     println!();
     println!("Events received: {}", event_count);
+    println!("Subscription ACKs: {}/{}", ack_count, expected_acks);
+    println!("Subscription errors: {}", raw_error_count);
     println!();
     println!("Notes:");
     println!("  - If you see subscription acknowledgments, the connection is working");
