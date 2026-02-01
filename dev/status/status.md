@@ -92,3 +92,18 @@ Date: 2026-02-01
 - Command: `cargo run -p astros-rest --example test_market_data`
 - Pair: BTC-USD, Kline period: 1HOUR
 - Result: index/mark/ticker/trades/depth/kline/oi/funding current/history 모두 SUCCESS
+
+## Tests
+- `cargo test -p astros-types` (market data serde tests 포함) => PASS
+
+## Engine market data polling
+- Added `AstrosEngine::start_market_data_polling(pairs, interval)` to store public market data in events table.
+
+## Raw Captures (private query endpoints)
+- Command: `cargo run -p astros-rest --example capture_private_queries`
+- Files:
+  - `tests/raw/private_api_third_hot_order_selectContractPositionList_1769963487187.json`
+  - `tests/raw/private_api_third_order_selectContractMatchPairList_1769963487205.json`
+  - `tests/raw/private_api_third_v1_trade_getUserLever_1769963487222.json`
+  - `tests/raw/private_api_third_v1_rebates_maker_earnings_1769963487240.json`
+  - `tests/raw/private_api_third_v1_rebates_maker_earnings_trade_1769963487256.json`

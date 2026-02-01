@@ -26,6 +26,7 @@
 - [x] OpenInterestItem
 - [x] FundingCurrent
 - [x] FundingHistoryItem
+- [x] serde デシリアライズの単体テスト追加
 
 ### REST メソッド（astros-rest）
 - [x] get_index_price(pair_name)

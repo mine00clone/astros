@@ -76,6 +76,133 @@ impl AstrosEngine {
         self.ws.add_subscription(subscription);
     }
 
+    /// Start polling public market data and store raw events.
+    /// Caller must provide pairs (pairName is required by API).
+    pub fn start_market_data_polling(&self, pairs: Vec<PairName>, interval: Duration) {
+        let rest = self.rest.clone();
+        let store = self.store.clone();
+
+        tokio::spawn(async move {
+            let mut ticker = interval(interval);
+            loop {
+                ticker.tick().await;
+                for pair in &pairs {
+                    let now_ms = AstrosEngine::now_ms();
+
+                    if let Ok(index_price) = rest.index_price(pair.clone()).await {
+                        if let Ok(json) = serde_json::to_string(&index_price) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_index_price:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(mark_price) = rest.mark_price(pair.clone()).await {
+                        if let Ok(json) = serde_json::to_string(&mark_price) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_mark_price:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(ticker_24hr) = rest.ticker_24hr(pair.clone()).await {
+                        if let Ok(json) = serde_json::to_string(&ticker_24hr) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_ticker_24hr:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(trades) = rest.trades(pair.clone(), Some(50)).await {
+                        if let Ok(json) = serde_json::to_string(&trades) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_trades:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(depth) = rest.depth(pair.clone(), Some(20)).await {
+                        if let Ok(json) = serde_json::to_string(&depth) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_depth:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(kline) = rest.kline(pair.clone(), "1HOUR", None, Some(20)).await {
+                        if let Ok(json) = serde_json::to_string(&kline) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_kline:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(oi) = rest.open_interest(pair.clone()).await {
+                        if let Ok(json) = serde_json::to_string(&oi) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_oi:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(funding_current) = rest.funding_current(pair.clone()).await {
+                        if let Ok(json) = serde_json::to_string(&funding_current) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_funding_current:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+
+                    if let Ok(funding_history) =
+                        rest.funding_history(pair.clone(), None, None, None, Some(100)).await
+                    {
+                        if let Ok(json) = serde_json::to_string(&funding_history) {
+                            let _ = store
+                                .store_event(
+                                    &format!("market_funding_history:{}", pair.as_str()),
+                                    &json,
+                                    now_ms,
+                                )
+                                .await;
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     /// Start the engine (blocks until stopped)
     pub async fn run(mut self) -> Result<()> {
         // Start WebSocket connection in background
