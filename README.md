@@ -23,11 +23,7 @@ Astros Perpetual取引所のRust製APIクライアントおよびトレーディ
 
 詳細な検証状況は `dev/status.md` を参照してください。
 
-### 検証済みエンドポイント（2026-02-01）
-- REST: `/api/third/info/time`, `/api/third/hot/order/balance`, `/api/third/order/selectContractCurrentEntrustList`,
-  `/api/third/v1/trade/fillHistory`, `/api/third/v1/orders/histories`（一部で system error あり）
-- REST(公開): `/api/third/info/pairs`
-- WS: `api_account`, `api_entrust`, `api_position`, `api_deal_user`（購読メッセージ送信まで確認）
+実装・検証の詳細と進捗は `impl_guide_001.md` および `dev/impl/` 配下のチェックリストを参照してください。
 
 ## 特徴
 

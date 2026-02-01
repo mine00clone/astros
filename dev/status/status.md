@@ -16,14 +16,16 @@ Date: 2026-02-01
   - Result: WebSocket connected; no `symbol Invalid format` error.
   - Observed: no subscription ACKs or account/order/position/trade events within 30s window; no subscription error messages.
   - Time offset reported: -267 ms.
-- REST example: `cargo run -p astros-rest --example test_basic_functions`
+- REST example (updated parsing): `cargo run -p astros-rest --example test_basic_functions`
   - Result: server time sync succeeded.
-  - Balance/open orders/fill history/order history failed to deserialize because `data` returned `null` (serialization errors expected struct). Likely API returns `data: null` when empty.
+  - Balance parsed successfully from raw fields (available/frozen); log_id defaulted to 0 when absent.
+  - Open orders and fill history returned empty arrays and were handled as empty results.
+  - Order history failed with API error 1000 (system error).
 - Unit tests:
   - `cargo test -p astros-state -p astros-store` => all tests passed.
 
 ## Notes
 - `api_account` subscription previously failed with `symbol Invalid format` when using `USDT`; default now `USD` per config and pair list output.
 - Lack of WS ACK/events may be normal if there are no account/order/position/trade updates during the test window.
-- REST example may need to treat `data: null` as empty response (deserialize `Option<...>` or raw envelope).
+- Order history endpoint returned API error 1000 with `pair=BTC-USD`; may require different params (symbol vs pair) or account permissions.
 
