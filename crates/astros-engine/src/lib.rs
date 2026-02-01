@@ -118,9 +118,16 @@ impl AstrosEngine {
                     let _ = self.store.store_event("account", &json, now_ms).await;
                 }
 
-                // Update state
-                // Note: AccountEvent contains balance info, we'd need to extract it
-                // For now, this is a placeholder - you'd map AccountEvent to BalanceResponse
+                // Update state and store
+                let balance = BalanceResponse {
+                    amount: account.total(),
+                    available_amount: account.available_amount,
+                    frozen_amount: account.frozen_amount,
+                    log_id: account.log_id,
+                    symbol: account.symbol.clone(),
+                };
+                self.state.update_balance(account.symbol.clone(), balance.clone());
+                let _ = self.store.upsert_balance(&balance, now_ms).await;
             }
 
             WsEvent::Entrust(entrust) => {
@@ -131,9 +138,69 @@ impl AstrosEngine {
                     let _ = self.store.store_event("entrust", &json, now_ms).await;
                 }
 
-                // Update state based on order status
-                // Note: You'd need to convert EntrustEvent to OrderView
-                // For now this is a placeholder
+                // Update state based on order status if order exists
+                let status = match entrust.change_type {
+                    ChangeType::New => OrderStatus::New,
+                    ChangeType::Canceled => OrderStatus::Canceled,
+                    ChangeType::Expired => OrderStatus::Expired,
+                    ChangeType::Trade => {
+                        if entrust.deal_quantity >= entrust.quantity {
+                            OrderStatus::Filled
+                        } else {
+                            OrderStatus::PartiallyFilled
+                        }
+                    }
+                };
+
+                let mut updated_order = None;
+                if let Some(mut order) = self.state.get_order(&entrust.entrust_id) {
+                    order.filled_quantity = entrust.deal_quantity;
+                    order.status = status;
+                    order.price = entrust.price;
+                    order.quantity = entrust.quantity;
+                    order.is_close = entrust.is_close;
+                    order.is_market = entrust.is_market;
+                    order.direction = entrust.direction;
+                    if order.created_at_ms == 0 {
+                        order.created_at_ms = entrust.create_time;
+                    }
+                    order.updated_at_ms = entrust.update_time;
+                    updated_order = Some(order);
+                } else if let Some(mut order) =
+                    self.state.get_order_by_client_id(&entrust.client_order_id)
+                {
+                    order.filled_quantity = entrust.deal_quantity;
+                    order.status = status;
+                    order.price = entrust.price;
+                    order.quantity = entrust.quantity;
+                    order.is_close = entrust.is_close;
+                    order.is_market = entrust.is_market;
+                    order.direction = entrust.direction;
+                    if order.created_at_ms == 0 {
+                        order.created_at_ms = entrust.create_time;
+                    }
+                    order.updated_at_ms = entrust.update_time;
+                    updated_order = Some(order);
+                } else {
+                    tracing::debug!(
+                        "Entrust event for unknown order_id={}, client_id={}",
+                        entrust.entrust_id.as_i64(),
+                        entrust.client_order_id.as_str()
+                    );
+                }
+
+                if let Some(order) = updated_order {
+                    match status {
+                        OrderStatus::Canceled | OrderStatus::Expired | OrderStatus::Filled => {
+                            let _ = self.store.delete_order(order.order_id.as_i64()).await;
+                            let _ = self.state.remove_order(order.order_id);
+                        }
+                        _ => {
+                            self.state.add_order(order.clone());
+                            let _ = self.store.upsert_order(&order).await;
+                        }
+                    }
+                }
             }
 
             WsEvent::Position(position) => {
@@ -159,8 +226,8 @@ impl AstrosEngine {
                     let _ = self.store.store_event("deal", &json, now_ms).await;
                 }
 
-                // Process fill - would extract fill data from DealUserEvent
-                // and store in fills table
+                // DealUserEvent does not include a fill id; keep raw event only for now
+                // TODO: map to fills table once an ID is available in WS payload
             }
 
             WsEvent::Ack(ack) => {
@@ -304,8 +371,6 @@ impl AstrosEngine {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn test_engine_creation() {
         // Basic test to ensure the module compiles

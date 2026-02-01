@@ -42,6 +42,14 @@ Astros Perpetual Trading Systemは、Astros取引所のREST APIとWebSocket API�
 - 進行中: エンジン内のWSイベント→状態/DB反映（Account/Entrust/DealUserの具体反映）
 - 未実装: `astros-balance`, `astros-orders`, `astros-orders-exec`, `astros-history`, `astros-monitoring`（プレースホルダー）
 
+### 未実装クレートの実装タスク（概要）
+
+- `astros-balance`: REST残高取得の定期ポーリング、状態/DB同期、異常検知（残高不一致）
+- `astros-orders`: 注文ライフサイクル管理（作成/更新/取消）、状態マージ、OrderView生成
+- `astros-orders-exec`: 実行戦略（成行/指値/分割）、リトライ/冪等性、キャンセル/リプレース
+- `astros-history`: fills/order_history のバックフィル、カーソル管理、永続化
+- `astros-monitoring`: ヘルスチェック、メトリクス、リコネクト/遅延監視
+
 ## アーキテクチャ図
 
 ```
