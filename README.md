@@ -1,22 +1,27 @@
 # Astros Perpetual - Rust Trading SDK
 
-Astros Perpetual取引所のRust製APIクライアントおよびトレーディングSDKです。REST API、WebSocket、状態管理、永続化、APIキー管理を含む完全な実装を提供します。
+Astros Perpetual取引所のRust製APIクライアントおよびトレーディングSDKです。REST API、WebSocket、状態管理、永続化、APIキー管理の主要機能を提供します（実装状況は下記参照）。
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE)
 [![Rust Version](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
 
 ## プロジェクト状態
 
-**✅ 完全実装済み** - すべての主要機能が実装され、テスト済みです。
+**⚠️ 進捗中** - 基盤機能は実装済みですが、一部クレートと処理が未実装/プレースホルダーです。
 
+### 実装済み
 - ✅ APIキー管理（Sui署名による生成・削除・検証）
-- ✅ REST APIクライアント（全エンドポイント対応）
-- ✅ WebSocketクライアント（自動再接続・ハートビート）
+- ✅ REST APIクライアント（主要エンドポイント）
+- ✅ WebSocketクライアント（自動再接続・購読）
 - ✅ 状態管理（DashMapによる並行アクセス対応）
 - ✅ SQLite永続化
-- ✅ オーケストレーションエンジン
 - ✅ CLIツール
-- ✅ 45個のユニット・統合テスト
+
+### 進行中 / 未実装
+- 🚧 オーケストレーションエンジン（WSイベント→状態/DB反映の一部が未実装）
+- 🚧 専用クレート（balance/orders/history/monitoring/orders-exec）はプレースホルダー
+
+詳細な検証状況は `dev/status.md` を参照してください。
 
 ## 特徴
 
