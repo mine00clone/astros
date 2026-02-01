@@ -53,6 +53,7 @@ pub struct TradingConfig {
     pub pairs: Vec<String>,
     pub account_symbols: Vec<String>,
     pub position_type: i32,
+    pub leverage: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -223,6 +224,7 @@ mod tests {
             pairs = ["ETH-USD"]
             account_symbols = ["USD"]
             position_type = 3
+            leverage = 5
 
             [db]
             path = "test.db"

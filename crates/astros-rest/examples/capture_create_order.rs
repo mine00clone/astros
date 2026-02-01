@@ -1,10 +1,11 @@
 //! Example: Capture raw response for order create (POST /api/third/hot/order/create)
 //!
 //! Usage:
-//!   ASTROS_PAIR=SUI-USD ASTROS_ORDER_PRICE=1.0971 ASTROS_ORDER_QTY=4.557469693 \\
+//!   ASTROS_ENV=dev ASTROS_ORDER_PRICE=1.0971 ASTROS_ORDER_QTY=4.557469693 \\
 //!   cargo run -p astros-rest --example capture_create_order
 
 use anyhow::{Context, Result};
+use astros_config::AstrosConfig;
 use astros_signing::sign_query_params_with_string;
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
 use serde::Serialize;
@@ -57,19 +58,31 @@ fn build_headers(api_key: &str, signature: &str, content_type: &str) -> Result<H
 async fn main() -> Result<()> {
     dotenvy::dotenv().ok();
 
-    let base_url = std::env::var("ASTROS_BASE_URL")
-        .unwrap_or_else(|_| "https://api.astros.ag".to_string());
+    let env = std::env::var("ASTROS_ENV").unwrap_or_else(|_| "dev".to_string());
+    let config = AstrosConfig::load(&env).context("load config")?;
+    let base_url = config.network.rest_base_url.clone();
     let api_key = std::env::var("ASTROS_API_KEY")
         .context("ASTROS_API_KEY not set")?;
     let api_secret = std::env::var("ASTROS_API_SECRET")
         .context("ASTROS_API_SECRET not set")?;
 
-    let pair = std::env::var("ASTROS_PAIR").unwrap_or_else(|_| "SUI-USD".to_string());
+    let pair = match std::env::var("ASTROS_PAIR") {
+        Ok(pair) => pair,
+        Err(_) => config
+            .trading
+            .pairs
+            .first()
+            .cloned()
+            .context("ASTROS_PAIR not set and trading.pairs is empty")?,
+    };
     let price = std::env::var("ASTROS_ORDER_PRICE").context("ASTROS_ORDER_PRICE not set")?;
     let quantity = std::env::var("ASTROS_ORDER_QTY").context("ASTROS_ORDER_QTY not set")?;
-    let lever = std::env::var("ASTROS_ORDER_LEVER").unwrap_or_else(|_| "1".to_string());
-    let position_type =
-        std::env::var("ASTROS_POSITION_TYPE").unwrap_or_else(|_| "3".to_string());
+    let lever = std::env::var("ASTROS_ORDER_LEVER")
+        .ok()
+        .unwrap_or_else(|| config.trading.leverage.to_string());
+    let position_type = std::env::var("ASTROS_POSITION_TYPE")
+        .ok()
+        .unwrap_or_else(|| config.trading.position_type.to_string());
 
     let ts = astros_rest::AstrosRestClient::now_ms().to_string();
     let client_order_id = ts.clone();

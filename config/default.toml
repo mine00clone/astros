@@ -14,6 +14,8 @@ pairs = []  # Will be set in environment-specific config
 account_symbols = ["USD"]
 # Position type: 3 = one-way isolated, 4 = one-way cross
 position_type = 3
+# Default leverage for order examples
+leverage = 1
 
 [db]
 # SQLite database path (relative to project root)

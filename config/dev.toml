@@ -8,8 +8,10 @@ ws_url = "wss://api.astros.ag/api/market/ws"
 
 [trading]
 # Limited pairs for development
-pairs = ["ETH-USD"]
+pairs = ["SUI-USD"]
 account_symbols = ["USD"]
+position_type = 4
+leverage = 5
 
 [db]
 # Separate dev database

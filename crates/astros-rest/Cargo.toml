@@ -20,5 +20,6 @@ rust_decimal = { workspace = true }
 
 [dev-dependencies]
 anyhow = "1"
+astros-config = { workspace = true }
 dotenvy = "0.15"
 tokio = { workspace = true, features = ["full"] }
