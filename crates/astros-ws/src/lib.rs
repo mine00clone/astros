@@ -17,6 +17,9 @@ pub enum Subscription {
     Entrust { pair: String },
     Position { pair: String },
     DealUser { pair: String },
+    PublicKline { pair: String, period: String },
+    PublicDepth { pair: String },
+    PublicTrade { pair: String, period: String },
 }
 
 #[derive(Debug, Clone)]
@@ -25,6 +28,9 @@ pub enum WsEvent {
     Entrust(EntrustEvent),
     Position(PositionEvent),
     DealUser(DealUserEvent),
+    PublicKline(Vec<KlineEvent>),
+    PublicDepth(DepthEvent),
+    PublicTrade(Vec<TradeEvent>),
     Ack(WsMessage),
     Raw(serde_json::Value),
     Error(String),
@@ -129,6 +135,26 @@ impl WsClient {
                 "apiKey": self.api_key,
                 "timestamp": ts,
                 "signature": sig
+            }),
+            Subscription::PublicKline { pair, period } => json!({
+                "pair": pair,
+                "period": period,
+                "method": "SUBSCRIBE",
+                "event": "api_kline",
+                "timestamp": ts
+            }),
+            Subscription::PublicDepth { pair } => json!({
+                "pair": pair,
+                "method": "SUBSCRIBE",
+                "event": "api_depth",
+                "timestamp": ts
+            }),
+            Subscription::PublicTrade { pair, period } => json!({
+                "pair": pair,
+                "period": period,
+                "method": "SUBSCRIBE",
+                "event": "api_trade",
+                "timestamp": ts
             }),
         }
     }
@@ -273,6 +299,27 @@ impl WsClient {
             "api_deal_user" => {
                 if let Ok(data) = serde_json::from_value::<DealUserEvent>(val.get("data").cloned().unwrap_or(val)) {
                     let _ = self.event_tx.send(WsEvent::DealUser(data)).await;
+                }
+            }
+            "api_kline" => {
+                let data_val = val.get("data").cloned().unwrap_or(val);
+                if let Ok(items) = serde_json::from_value::<Vec<KlineEvent>>(data_val.clone()) {
+                    let _ = self.event_tx.send(WsEvent::PublicKline(items)).await;
+                } else if let Ok(item) = serde_json::from_value::<KlineEvent>(data_val) {
+                    let _ = self.event_tx.send(WsEvent::PublicKline(vec![item])).await;
+                }
+            }
+            "api_depth" => {
+                if let Ok(data) = serde_json::from_value::<DepthEvent>(val.get("data").cloned().unwrap_or(val)) {
+                    let _ = self.event_tx.send(WsEvent::PublicDepth(data)).await;
+                }
+            }
+            "api_trade" => {
+                let data_val = val.get("data").cloned().unwrap_or(val);
+                if let Ok(items) = serde_json::from_value::<Vec<TradeEvent>>(data_val.clone()) {
+                    let _ = self.event_tx.send(WsEvent::PublicTrade(items)).await;
+                } else if let Ok(item) = serde_json::from_value::<TradeEvent>(data_val) {
+                    let _ = self.event_tx.send(WsEvent::PublicTrade(vec![item])).await;
                 }
             }
             _ => {

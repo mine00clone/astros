@@ -110,8 +110,17 @@ Date: 2026-02-01
   - `tests/raw/private_api_third_v1_rebates_maker_earnings_1769963487240.json`
   - `tests/raw/private_api_third_v1_rebates_maker_earnings_trade_1769963487256.json`
   - Result: all returned CloudFront 403 (HTML). Likely blocked; need WAF/headers review.
+  - Retry (with browser-like headers) files:
+    - `tests/raw/private_api_third_hot_order_selectContractPositionList_1769965147254.json`
+    - `tests/raw/private_api_third_order_selectContractMatchPairList_1769965147347.json`
+    - `tests/raw/private_api_third_v1_trade_getUserLever_1769965147594.json`
+    - `tests/raw/private_api_third_v1_rebates_maker_earnings_1769965147843.json` (system error)
+    - `tests/raw/private_api_third_v1_rebates_maker_earnings_trade_1769965148059.json` (empty data)
 
 ## Raw Captures (public WS)
 - Command: `cargo run -p astros-ws --example capture_public_ws`
 - File: `tests/raw/ws_public_BTC-USD_1HOUR_1769964028610.json`
 - Note: required browser-like headers to bypass 403.
+
+## WS public subscribe support
+- Added public subscriptions and typed events: `PublicKline`, `PublicDepth`, `PublicTrade`.

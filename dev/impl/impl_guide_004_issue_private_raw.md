@@ -13,8 +13,8 @@
 - [x] 進捗を `dev/status/status.md` に記録
 
 ## 状況
-- CloudFront 403 (HTML) が返るため、API 응답の JSON 取得に失敗。
-- 次の対応候補: browser-like headers / Origin/Referer の付与、WAF回避の検証。
+- browser-like headers / Origin/Referer を付与して再実行 → 200 OK を確認。
+- maker/earnings は system error、trade は空配列。
 
 ## 注意点
 - pairName / contractPairId は必須パラメータとして明示

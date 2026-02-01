@@ -47,6 +47,16 @@ fn build_headers(api_key: &str, signature: &str, content_type: &str) -> Result<H
         CONTENT_TYPE,
         HeaderValue::from_str(content_type).context("invalid content-type")?,
     );
+    h.insert(
+        "User-Agent",
+        HeaderValue::from_static(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        ),
+    );
+    h.insert("Accept", HeaderValue::from_static("application/json"));
+    h.insert("Accept-Language", HeaderValue::from_static("en-US,en;q=0.9"));
+    h.insert("Origin", HeaderValue::from_static("https://astros.ag"));
+    h.insert("Referer", HeaderValue::from_static("https://astros.ag/"));
     Ok(h)
 }
 

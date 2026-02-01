@@ -734,6 +734,112 @@ impl AstrosRestClient {
         Ok(Some(response))
     }
 
+    // ========= Private Query (raw/minimally typed) =========
+
+    pub async fn position_list_raw(
+        &self,
+        pair_name: Option<PairName>,
+        page_no: Option<i32>,
+        page_size: Option<i32>,
+    ) -> Result<PositionListResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        if let Some(pair_name) = pair_name {
+            params.insert("pairName".into(), pair_name.to_string());
+        }
+        if let Some(page_no) = page_no {
+            params.insert("pageNo".into(), page_no.to_string());
+        }
+        if let Some(page_size) = page_size {
+            params.insert("pageSize".into(), page_size.to_string());
+        }
+        params.insert("timestamp".into(), ts.to_string());
+
+        let data = self
+            .post_query_value("/api/third/hot/order/selectContractPositionList", params)
+            .await?;
+        serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))
+    }
+
+    pub async fn match_pair_list_raw(
+        &self,
+        pair_name: PairName,
+        page_no: Option<i32>,
+        page_size: Option<i32>,
+    ) -> Result<MatchPairListResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        if let Some(page_no) = page_no {
+            params.insert("pageNo".into(), page_no.to_string());
+        }
+        if let Some(page_size) = page_size {
+            params.insert("pageSize".into(), page_size.to_string());
+        }
+        params.insert("timestamp".into(), ts.to_string());
+
+        let data = self
+            .post_query_value("/api/third/order/selectContractMatchPairList", params)
+            .await?;
+        serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))
+    }
+
+    pub async fn user_lever(&self, contract_pair_id: i64) -> Result<UserLeverResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("contractPairId".into(), contract_pair_id.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        let data = self
+            .get_query_value("/api/third/v1/trade/getUserLever", params)
+            .await?;
+        serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))
+    }
+
+    pub async fn maker_earnings_raw(
+        &self,
+        id_le: Option<i64>,
+        limit: Option<i32>,
+    ) -> Result<MakerEarningsResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("timestamp".into(), ts.to_string());
+        if let Some(id_le) = id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+
+        let data = self
+            .get_query_value("/api/third/v1/rebates/maker/earnings", params)
+            .await?;
+        Ok(data)
+    }
+
+    pub async fn maker_earnings_trade_raw(
+        &self,
+        pair_name: PairName,
+        id_le: Option<i64>,
+        limit: Option<i32>,
+    ) -> Result<MakerEarningsTradeResponse> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), pair_name.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+        if let Some(id_le) = id_le {
+            params.insert("idLe".into(), id_le.to_string());
+        }
+        if let Some(limit) = limit {
+            params.insert("limit".into(), limit.to_string());
+        }
+
+        let data = self
+            .get_query_value("/api/third/v1/rebates/maker/earnings/trade", params)
+            .await?;
+        serde_json::from_value(data).map_err(|e| AstrosError::Serialization(e.to_string()))
+    }
+
     // ========= Public Market Data =========
 
     pub async fn index_price(&self, pair_name: PairName) -> Result<IndexPriceResponse> {

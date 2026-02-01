@@ -70,11 +70,13 @@ async fn main() -> Result<()> {
 
     let mut sent = Vec::new();
 
+    let ts = now_ms();
     let kline_msg = json!({
         "event": "api_kline",
         "method": "SUBSCRIBE",
         "pair": pair,
-        "period": period
+        "period": period,
+        "timestamp": ts
     });
     sent.push(kline_msg.clone());
     write.send(Message::Text(kline_msg.to_string())).await?;
@@ -82,7 +84,8 @@ async fn main() -> Result<()> {
     let depth_msg = json!({
         "event": "api_depth",
         "method": "SUBSCRIBE",
-        "pair": pair
+        "pair": pair,
+        "timestamp": ts
     });
     sent.push(depth_msg.clone());
     write.send(Message::Text(depth_msg.to_string())).await?;
@@ -91,7 +94,8 @@ async fn main() -> Result<()> {
         "event": "api_trade",
         "method": "SUBSCRIBE",
         "pair": pair,
-        "period": period
+        "period": period,
+        "timestamp": ts
     });
     sent.push(trade_msg.clone());
     write.send(Message::Text(trade_msg.to_string())).await?;

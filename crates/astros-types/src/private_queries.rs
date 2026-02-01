@@ -1,0 +1,17 @@
+//! Types for private query endpoints (raw or minimally typed).
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value as JsonValue;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserLeverResponse {
+    pub contract_pair_id: i64,
+    pub position_type: i32,
+    pub lever: i32,
+}
+
+pub type PositionListResponse = Vec<JsonValue>;
+pub type MatchPairListResponse = Vec<JsonValue>;
+pub type MakerEarningsResponse = JsonValue;
+pub type MakerEarningsTradeResponse = Vec<JsonValue>;
