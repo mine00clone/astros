@@ -14,7 +14,7 @@ pub enum OrderSide {
 }
 
 #[derive(Debug, Args)]
-pub struct CancelAllCmd {
+pub struct CancelOrdersCmd {
     /// Optional run config path (uses app + include paths).
     #[arg(long)]
     pub run: Option<PathBuf>,
@@ -34,6 +34,25 @@ pub struct CancelAllCmd {
     /// Cancel all pairs and sides (ignores --pair and --side).
     #[arg(long, default_value_t = false)]
     pub all: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct CancelOrderCmd {
+    /// Optional run config path (uses app + include paths).
+    #[arg(long)]
+    pub run: Option<PathBuf>,
+
+    /// Config environment name (used when --run is not provided).
+    #[arg(long)]
+    pub env: Option<String>,
+
+    /// Order ID to cancel.
+    #[arg(long)]
+    pub order_id: Option<i64>,
+
+    /// Client order ID to cancel.
+    #[arg(long)]
+    pub client_id: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -109,7 +128,7 @@ fn build_rest(config: &AstrosConfig) -> Result<AstrosRestClient> {
     ))
 }
 
-pub async fn cancel_all(cmd: CancelAllCmd) -> Result<()> {
+pub async fn cancel_orders(cmd: CancelOrdersCmd) -> Result<()> {
     let app_config = load_app_config(&cmd.run, &cmd.env)?;
     let client = build_rest(&app_config)?;
 
@@ -181,6 +200,29 @@ pub async fn cancel_all(cmd: CancelAllCmd) -> Result<()> {
     Ok(())
 }
 
+pub async fn cancel_order(cmd: CancelOrderCmd) -> Result<()> {
+    let app_config = load_app_config(&cmd.run, &cmd.env)?;
+    let client = build_rest(&app_config)?;
+
+    match (cmd.order_id, cmd.client_id) {
+        (Some(order_id), None) => {
+            let ok = client.cancel_order(astros_types::OrderId::new(order_id)).await?;
+            println!("{}", serde_json::to_string_pretty(&ok)?);
+        }
+        (None, Some(client_id)) => {
+            let ok = client
+                .cancel_order_by_client_id(astros_types::ClientOrderId::new(client_id))
+                .await?;
+            println!("{}", serde_json::to_string_pretty(&ok)?);
+        }
+        _ => {
+            anyhow::bail!("specify either --order-id or --client-id (not both)");
+        }
+    }
+
+    Ok(())
+}
+
 pub async fn open_orders(cmd: OpenOrdersCmd) -> Result<()> {
     let app_config = load_app_config(&cmd.run, &cmd.env)?;
     let client = build_rest(&app_config)?;
@@ -192,7 +234,7 @@ pub async fn open_orders(cmd: OpenOrdersCmd) -> Result<()> {
     let pair = PairName::from(pair.as_str());
 
     let response = client
-        .list_open_orders_optional(ListOrdersRequest {
+        .list_open_orders_raw(ListOrdersRequest {
             pair_name: pair,
             page_no: Some(cmd.page_no),
             page_size: Some(cmd.page_size),
@@ -202,10 +244,7 @@ pub async fn open_orders(cmd: OpenOrdersCmd) -> Result<()> {
         })
         .await?;
 
-    match response {
-        Some(resp) => println!("{}", serde_json::to_string_pretty(&resp)?),
-        None => println!("[]"),
-    }
+    println!("{}", serde_json::to_string_pretty(&response)?);
     Ok(())
 }
 

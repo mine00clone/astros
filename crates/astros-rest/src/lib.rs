@@ -549,6 +549,33 @@ impl AstrosRestClient {
         self.post_query("/api/third/order/selectContractCurrentEntrustList", params).await
     }
 
+    /// List current open orders (raw JSON)
+    pub async fn list_open_orders_raw(
+        &self,
+        request: ListOrdersRequest,
+    ) -> Result<JsonValue> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+        params.insert("pairName".into(), request.pair_name.to_string());
+        params.insert("timestamp".into(), ts.to_string());
+
+        if let Some(page_no) = request.page_no {
+            params.insert("pageNo".into(), page_no.to_string());
+        }
+        if let Some(page_size) = request.page_size {
+            params.insert("pageSize".into(), page_size.to_string());
+        }
+        if let Some(begin) = request.begin_timestamp {
+            params.insert("beginTimestamp".into(), begin.to_string());
+        }
+        if let Some(end) = request.end_timestamp {
+            params.insert("endTimestamp".into(), end.to_string());
+        }
+
+        self.post_query_value("/api/third/order/selectContractCurrentEntrustList", params)
+            .await
+    }
+
     /// List current open orders, returning None if API returns null data
     pub async fn list_open_orders_optional(
         &self,

@@ -110,8 +110,10 @@ enum ApiKeyCmd {
 enum OrderCmd {
     /// Submit an intent/plan file using OrdersExecutor
     Submit(commands::order_submit::OrderSubmitCmd),
-    /// Cancel all open orders
-    CancelAll(commands::order_ops::CancelAllCmd),
+    /// Cancel orders (pair + side, or all)
+    CancelOrders(commands::order_ops::CancelOrdersCmd),
+    /// Cancel a single order by ID or client ID
+    CancelOrder(commands::order_ops::CancelOrderCmd),
     /// List open orders
     OpenOrders(commands::order_ops::OpenOrdersCmd),
     /// Fetch match history
@@ -292,8 +294,11 @@ async fn main() -> Result<()> {
             OrderCmd::Submit(cmd) => {
                 commands::order_submit::run(cmd).await?;
             }
-            OrderCmd::CancelAll(cmd) => {
-                commands::order_ops::cancel_all(cmd).await?;
+            OrderCmd::CancelOrders(cmd) => {
+                commands::order_ops::cancel_orders(cmd).await?;
+            }
+            OrderCmd::CancelOrder(cmd) => {
+                commands::order_ops::cancel_order(cmd).await?;
             }
             OrderCmd::OpenOrders(cmd) => {
                 commands::order_ops::open_orders(cmd).await?;
