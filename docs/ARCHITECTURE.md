@@ -36,11 +36,11 @@ Astros Perpetual Trading Systemは、Astros取引所のREST APIとWebSocket API�
 - SQLite永続化
 - オーケストレーションエンジン
 
-### 実装状況（2026-02-01）
+### 実装状況（2026-02-02）
 
-- 実装済み: APIキー管理、REST主要エンドポイント、WebSocket購読、状態管理、SQLite永続化、CLI
-- 進行中: エンジン内のWSイベント→状態/DB反映（Account/Entrust/DealUserの具体反映）
-- 未実装: `astros-balance`, `astros-orders`, `astros-orders-exec`, `astros-history`, `astros-monitoring`（プレースホルダー）
+- 実装済み: APIキー管理、REST（public market data + 注文/取消/照会の主要パス）、WebSocket購読（厳格パース含む）、状態管理、SQLite永続化、MarketSpecスナップショット、orders-exec（Normalize→Send→Confirm）、CLI（運用向けの発注/キャンセル/照会）
+- 進行中: 依存ルール侵入防止の自動チェック（CI/スクリプト）、plan/risk/strategy の差し替え導線の整備、private query 系の 403/WAF 調査
+- 未実装: `astros-balance`, `astros-orders`, `astros-history`, `astros-monitoring`（プレースホルダー）
 
 ### 未実装クレートの実装タスク（概要）
 

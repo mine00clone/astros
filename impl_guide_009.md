@@ -74,6 +74,6 @@ post-only + 非GTC など仕様差で事故が起きやすい組み合わせは�
 
 ## タスクリスト
 - `dev/archive/impl/impl_guide_009_issueA_confirm_fallback_strict.md`
-- `dev/impl/impl_guide_009_issueB_normalize_failfast.md`
+- `dev/archive/impl/impl_guide_009_issueB_normalize_failfast.md`
 - `dev/archive/impl/impl_guide_009_issueC_ws_event_strict.md`
 - `dev/archive/impl/impl_guide_009_issueD_state_fallback_integrity.md`

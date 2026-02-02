@@ -19,4 +19,4 @@
 - [x] 進捗を dev/status/status.md に記録
 
 ## タスク一覧
-- `dev/impl/impl_guide_003_issue_market_data_polling.md`
+- `dev/archive/impl/impl_guide_003_issue_market_data_polling.md`

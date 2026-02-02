@@ -1,4 +1,4 @@
-002. impl_guide_002_issueB - MarketSpec（market仕様差）raw取得→目視→スナップショット→ストア
+008. impl_guide_008_issueB - MarketSpec（market仕様差）raw取得→目視→スナップショット→ストア
 
 ## Goal
 tick/step/min/max 等の market 仕様差を、戦略ではなく Executor 側の素材として確立する。
@@ -54,7 +54,7 @@ MarketSpec を raw 根拠から生成し、実行時に参照できるように�
 4) raw → snapshot.json への生成手順を固定する
 
 ## Checklist
-- [ ] raw が保存され、目視できる
-- [ ] snapshot.json を生成できる（再現可能な手順）
-- [ ] MarketSpecStore で参照できる
-- [ ] Executor が MarketSpec なしでは動けない前提が作れる（後続 IssueD）
+- [x] raw が保存され、目視できる
+- [x] snapshot.json を生成できる（再現可能な手順）
+- [x] MarketSpecStore で参照できる
+- [x] Executor が MarketSpec なしでは動けない前提が作れる（後続 IssueD）

@@ -1,6 +1,6 @@
 # Dev Status
 
-Date: 2026-02-01
+Date: 2026-02-02
 
 ## Pair List (public)
 - Endpoint: `GET https://api.astros.ag/api/third/info/pairs`

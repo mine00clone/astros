@@ -17,4 +17,4 @@
 - [x] `dev/status/status.md` に記録
 
 ## タスク一覧
-- `dev/impl/impl_guide_005_issue_ws_public_raw.md`
+- `dev/archive/impl/impl_guide_005_issue_ws_public_raw.md`

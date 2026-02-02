@@ -18,7 +18,7 @@
 - [x] `dev/status/status.md` に記録
 
 ## タスク一覧
-- `dev/impl/impl_guide_007_issue_private_queries.md`
+- `dev/archive/impl/impl_guide_007_issue_private_queries.md`
 
 ## 開発ログ/注意点
 - `setUserLever` は application/json ボディ送信 + JSON文字列署名が必須。URLクエリ署名や form-urlencoded 署名だと `system error` または `Signature verification failure` になった。

@@ -22,4 +22,4 @@
 - [x] `dev/status/status.md` に記録
 
 ## タスク一覧
-- `dev/impl/impl_guide_004_issue_private_raw.md`
+- `dev/archive/impl/impl_guide_004_issue_private_raw.md`

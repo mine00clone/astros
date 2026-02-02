@@ -1,4 +1,4 @@
-002. impl_guide_002_issueF - examples（raw capture）と運用（CLI/plan）の分離
+008. impl_guide_008_issueF - examples（raw capture）と運用（CLI/plan）の分離
 
 ## Goal
 examples に運用ロジック（注文パラメータ固定、確認フロー等）が入り込んで密結合するのを防ぐ。

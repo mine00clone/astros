@@ -1,4 +1,4 @@
-002. 依存の向きを固定した戦略運用基盤（Intent/Plan/Executor + MarketSpec + run config）
+008. 依存の向きを固定した戦略運用基盤（Intent/Plan/Executor + MarketSpec + run config）
 
 ## 目的
 戦略が「注文実行・取引所仕様差・運用フロー（ACK/WS確定）」に触れて密結合が再発するのを防ぐ。
@@ -119,9 +119,9 @@
 - Issue F: examples/scripts/CLI の役割整理（raw capture と運用の分離）
 
 ## タスクリスト
-- `dev/impl/impl_guide_002_issueA_dependency_rules.md`
-- `dev/impl/impl_guide_002_issueB_marketspec_snapshot.md`
-- `dev/impl/impl_guide_002_issueC_intent_plan_execution.md`
-- `dev/impl/impl_guide_002_issueD_orders_exec_pipeline.md`
-- `dev/impl/impl_guide_002_issueE_run_config_layering.md`
-- `dev/impl/impl_guide_002_issueF_examples_cli_separation.md`
+- `dev/impl/impl_guide_008_issueA_dependency_rules.md`
+- `dev/archive/impl/impl_guide_008_issueB_marketspec_snapshot.md`
+- `dev/archive/impl/impl_guide_008_issueC_intent_plan_execution.md`
+- `dev/archive/impl/impl_guide_008_issueD_orders_exec_pipeline.md`
+- `dev/impl/impl_guide_008_issueE_run_config_layering.md`
+- `dev/archive/impl/impl_guide_008_issueF_examples_cli_separation.md`

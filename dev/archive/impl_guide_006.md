@@ -19,4 +19,4 @@
 - [x] `dev/status/status.md` に記録
 
 ## タスク一覧
-- `dev/impl/impl_guide_006_issue_ws_public_subscribe.md`
+- `dev/archive/impl/impl_guide_006_issue_ws_public_subscribe.md`

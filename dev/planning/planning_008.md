@@ -1,4 +1,4 @@
-002. planning_002 - 「依存の向きを固定」した戦略運用基盤の段階導入計画（Astros）
+008. planning_008 - 「依存の向きを固定」した戦略運用基盤の段階導入計画（Astros）
 
 ## 目的
 戦略が「注文実行・取引所仕様・運用フロー（ACK/WS確定）」に触れて密結合が再発するのを防ぐため、
@@ -20,7 +20,7 @@
 ### Phase 0: 依存の向きの固定（ルール化・侵入防止）
 - ゴール: 「どの層がどの層に依存して良いか」をドキュメント化し、依存追加の事故を防ぐ
 - 成果物:
-  - `impl_guide_002.md` と `dev/impl/impl_guide_002_issueA_dependency_rules.md`
+  - `impl_guide_008.md` と `dev/impl/impl_guide_008_issueA_dependency_rules.md`
   - 依存禁止のチェック方針（レビュー観点/CIでの最小チェック）
 
 ### Phase 1: MarketSpec（market仕様差）を “Executor側の素材” として確立

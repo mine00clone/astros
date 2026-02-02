@@ -1,4 +1,4 @@
-002. impl_guide_002_issueA - 依存レイヤのルール化（侵入防止）
+008. impl_guide_008_issueA - 依存レイヤのルール化（侵入防止）
 
 ## Goal
 「戦略が実行・取引所仕様・運用フローに触れて密結合する」再発を防ぐため、
@@ -14,8 +14,8 @@
 - `examples/` や便利関数経由で依存が混線する余地がある。
 
 ## Files（追加/変更）
-- MODIFY: `impl_guide_002.md`（依存ルールの定義）
-- ADD: `dev/impl/impl_guide_002_issueA_dependency_rules.md`（本ファイル）
+- MODIFY: `impl_guide_008.md`（依存ルールの定義）
+- ADD: `dev/impl/impl_guide_008_issueA_dependency_rules.md`（本ファイル）
 - (OPTION) MODIFY: `Cargo.toml`（workspace 依存関係の整理）
 - (OPTION) ADD: `scripts/check_deps.sh`（依存違反の簡易検出）
 - (OPTION) MODIFY: `scripts/check.sh`（上記の組み込み）
@@ -48,6 +48,6 @@
 - `Cargo.toml` の依存に `astros-rest` 等が入ったら検知する（例: ripgrep ベース）
 
 ## Checklist
-- [ ] 依存ルールが `impl_guide_002.md` に固定されている
+- [x] 依存ルールが `impl_guide_008.md` に固定されている
 - [ ] ルールが破られる変更を検知できる（レビュー/CIのどちらか）
 - [ ] strategy が I/O（REST/WS/DB）に触れないことが機械的に確認できる

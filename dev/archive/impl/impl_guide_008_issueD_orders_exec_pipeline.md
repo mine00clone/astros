@@ -1,4 +1,4 @@
-002. impl_guide_002_issueD - orders-exec 最小実装（Normalize → Send → Confirm）
+008. impl_guide_008_issueD - orders-exec 最小実装（Normalize → Send → Confirm）
 
 ## Goal
 `astros-orders-exec` を「唯一の発注窓口」にし、以下を標準パイプラインとして固定する。
@@ -62,7 +62,7 @@
 5) タイムアウト時は補助確認（例: queryOrder / openOrders）を実施し、その結果も Execution に記録
 
 ## Checklist
-- [ ] `astros-orders-exec` 以外が直接発注 API を叩かない
-- [ ] MarketSpec 参照で Normalize される
-- [ ] ACK と WS確定が Execution として結びつく
-- [ ] タイムアウト時の補助確認が記録される
+- [x] `astros-orders-exec` 以外が直接発注 API を叩かない
+- [x] MarketSpec 参照で Normalize される
+- [x] ACK と WS確定が Execution として結びつく
+- [x] タイムアウト時の補助確認が記録される

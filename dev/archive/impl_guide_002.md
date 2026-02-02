@@ -24,4 +24,4 @@
 - `cargo run -p astros-rest --example test_market_data`
 
 ## タスク一覧
-- `dev/impl/impl_guide_002_issue_market_data.md`
+- `dev/archive/impl/impl_guide_002_issue_market_data.md`

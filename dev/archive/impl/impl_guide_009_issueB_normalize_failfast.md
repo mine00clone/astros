@@ -29,7 +29,7 @@
 
 ## Tasks
 - [x] allow_* を暗黙 true にせず、未設定は Err にする
-- [ ] leverage/position_type/match_type を明示必須にする
+- [x] leverage/position_type/match_type を明示必須にする
 - [x] qty_step 丸め後の 0 quantity を検出して Err
 - [x] min_amount/max_amount を適用する
 - [x] execution 設定の注入パスを整備する（config 経由）

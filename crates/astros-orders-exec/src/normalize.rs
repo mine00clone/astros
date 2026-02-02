@@ -11,7 +11,7 @@ use rust_decimal::Decimal;
 pub fn normalize_intent(
     intent: &Intent,
     market_spec: &MarketSpec,
-    config: &ExecutorConfig,
+    _config: &ExecutorConfig,
     ids: &IdempotencyKeyGen,
 ) -> Result<NormalizedOrder> {
     match intent.order_kind {
@@ -134,11 +134,19 @@ pub fn normalize_intent(
         }
         MatchType::PostOnly
     } else {
-        intent.tif.unwrap_or(config.default_match_type)
+        intent.tif.ok_or_else(|| {
+            AstrosError::InvalidRequest(
+                "tif (match type) must be set explicitly when post_only is false".to_string(),
+            )
+        })?
     };
 
-    let position_type = intent.position_type.unwrap_or(config.default_position_type);
-    let leverage = intent.leverage.unwrap_or(config.default_leverage);
+    let position_type = intent.position_type.ok_or_else(|| {
+        AstrosError::InvalidRequest("position_type must be set explicitly".to_string())
+    })?;
+    let leverage = intent
+        .leverage
+        .ok_or_else(|| AstrosError::InvalidRequest("leverage must be set explicitly".to_string()))?;
 
     let is_long = matches!(intent.direction, Direction::Long);
     let client_order_id = intent
@@ -185,10 +193,10 @@ mod tests {
             order_kind: OrderKind::Limit,
             price_spec: PriceSpec::Limit(Decimal::from_str("100").unwrap()),
             qty_spec: QtySpec::Quantity(Decimal::from_str("1").unwrap()),
-            tif: None,
+            tif: Some(MatchType::Gtc),
             post_only: None,
-            position_type: None,
-            leverage: None,
+            position_type: Some(PositionType::OneWayIsolated),
+            leverage: Some(1),
             is_close: None,
             client_order_id: None,
             cancel_after_ms: None,
@@ -248,6 +256,37 @@ mod tests {
         let ids = IdempotencyKeyGen::new("test");
         let err = normalize_intent(&intent, &spec, &base_config(), &ids).unwrap_err();
         assert!(err.to_string().contains("quantity must be greater than zero"));
+    }
+
+    #[test]
+    fn rejects_missing_tif_when_not_post_only() {
+        let mut intent = base_intent();
+        intent.tif = None;
+        intent.post_only = Some(false);
+        let spec = base_spec();
+        let ids = IdempotencyKeyGen::new("test");
+        let err = normalize_intent(&intent, &spec, &base_config(), &ids).unwrap_err();
+        assert!(err.to_string().contains("tif"));
+    }
+
+    #[test]
+    fn rejects_missing_leverage() {
+        let mut intent = base_intent();
+        intent.leverage = None;
+        let spec = base_spec();
+        let ids = IdempotencyKeyGen::new("test");
+        let err = normalize_intent(&intent, &spec, &base_config(), &ids).unwrap_err();
+        assert!(err.to_string().contains("leverage"));
+    }
+
+    #[test]
+    fn rejects_missing_position_type() {
+        let mut intent = base_intent();
+        intent.position_type = None;
+        let spec = base_spec();
+        let ids = IdempotencyKeyGen::new("test");
+        let err = normalize_intent(&intent, &spec, &base_config(), &ids).unwrap_err();
+        assert!(err.to_string().contains("position_type"));
     }
 
     #[test]

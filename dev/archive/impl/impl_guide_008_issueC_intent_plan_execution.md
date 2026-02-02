@@ -1,4 +1,4 @@
-002. impl_guide_002_issueC - Intent / Plan / Execution モデルと永続化（最小）
+008. impl_guide_008_issueC - Intent / Plan / Execution モデルと永続化（最小）
 
 ## Goal
 「戦略が Intent だけを出し、Executor が実行詳細を持つ」ために、
@@ -52,6 +52,6 @@ Intent/Plan/Execution をモデルとして分離し、最小限の永続化（�
 - Execution（正規化結果、送信、ACK、WS確定、フォールバック確認）
 
 ## Checklist
-- [ ] Intent/Plan/Execution が別モデルとして存在する
-- [ ] Execution に ACK と WS確定を結ぶための情報が残る
-- [ ] 永続化により、運用時の再現性（何が起きたか追える）が上がる
+- [x] Intent/Plan/Execution が別モデルとして存在する
+- [x] Execution に ACK と WS確定を結ぶための情報が残る
+- [x] 永続化により、運用時の再現性（何が起きたか追える）が上がる
