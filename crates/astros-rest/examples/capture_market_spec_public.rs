@@ -4,6 +4,7 @@
 //!   cargo run -p astros-rest --example capture_market_spec_public
 
 use anyhow::{Context, Result};
+use reqwest::header::{HeaderMap, HeaderValue};
 use serde::Serialize;
 use std::fs;
 
@@ -29,6 +30,21 @@ fn sanitize_path(path: &str) -> String {
         .replace('=', "_")
 }
 
+fn build_headers() -> HeaderMap {
+    let mut h = HeaderMap::new();
+    h.insert(
+        "User-Agent",
+        HeaderValue::from_static(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        ),
+    );
+    h.insert("Accept", HeaderValue::from_static("application/json"));
+    h.insert("Accept-Language", HeaderValue::from_static("en-US,en;q=0.9"));
+    h.insert("Origin", HeaderValue::from_static("https://astros.ag"));
+    h.insert("Referer", HeaderValue::from_static("https://astros.ag/"));
+    h
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     dotenvy::dotenv().ok();
@@ -52,6 +68,7 @@ async fn main() -> Result<()> {
 
     let resp = client
         .get(&url)
+        .headers(build_headers())
         .send()
         .await
         .context("GET failed")?;
