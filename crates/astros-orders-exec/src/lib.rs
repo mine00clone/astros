@@ -120,12 +120,13 @@ impl OrdersExecutor {
         self.store.insert_execution(&execution).await?;
 
         if is_failure_status(execution.status) {
-            let message = format!("execution finished with status={}", execution.status.as_str());
-            self.finalize_failed_execution(&mut execution, execution.status, message)
+            let status = execution.status;
+            let message = format!("execution finished with status={}", status.as_str());
+            self.finalize_failed_execution(&mut execution, status, message)
                 .await?;
             return Err(AstrosError::InvalidRequest(format!(
                 "execution finished with status={}",
-                execution.status.as_str()
+                status.as_str()
             )));
         }
 

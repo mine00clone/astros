@@ -37,7 +37,6 @@ pub fn normalize_intent(
                 ));
             }
         },
-        _ => {}
     }
 
     let price_tick = market_spec.price_tick.ok_or_else(|| {
