@@ -45,6 +45,11 @@
 - API 関連実装は必ず raw 応答を保存し、目視確認してからモデル化する（AGENTS.md ルール）
 - 例外を作らない（public/private/WS すべて）
 
+### P6: フォールバック方針は明示（fail-closed）
+- フォールバックや再送は暗黙で行わない（必ず config opt-in）
+- 失敗は Err で返し、理由を明確にする
+- 曖昧な状態は「成功扱い」にしない（再送/停止/再同期の判断は明示）
+
 ## 禁止事項（明確な NG）
 - Strategy が `astros-rest` / `astros-ws` / `astros-store` / `astros-state` を直接参照する
 - Strategy が MarketSpec を参照して tick/step/min/max の調整を行う
