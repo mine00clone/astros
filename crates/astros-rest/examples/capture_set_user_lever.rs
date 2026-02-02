@@ -6,7 +6,8 @@
 
 use anyhow::{Context, Result};
 use astros_config::AstrosConfig;
-use astros_signing::sign_query_params_with_string;
+use astros_signing::build_canonical_json;
+use astros_signing::sign_json;
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -82,14 +83,15 @@ async fn main() -> Result<()> {
     let ts = astros_rest::AstrosRestClient::now_ms().to_string();
     params.insert("timestamp".into(), ts.clone());
 
-    let (query_str, sig) = sign_query_params_with_string(&params, &api_secret);
+    let body_json = build_canonical_json(&params)?;
+    let sig = sign_json(&body_json, &api_secret);
     let url = format!("{}/api/third/v1/trade/setUserLever", base_url);
-    let headers = build_headers(&api_key, &sig, "application/x-www-form-urlencoded")?;
+    let headers = build_headers(&api_key, &sig, "application/json")?;
 
     let resp = reqwest::Client::new()
         .post(&url)
         .headers(headers)
-        .body(query_str.clone())
+        .body(body_json)
         .send()
         .await
         .context("setUserLever failed")?;
