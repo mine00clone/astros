@@ -13,6 +13,12 @@
 - Environment variable overrides use the `ASTROS__` prefix with `__` separators, for example:
   - `ASTROS_NETWORK__REST_BASE_URL=https://api.astros.ag`
   - `ASTROS_TRADING__POSITION_TYPE=4`
+  - `ASTROS_EXECUTION__DEFAULT_LEVERAGE=1`
+
+## Execution Settings (Required for run config)
+- The `[execution]` section must be explicitly set when using run config.
+- Missing execution settings should fail fast; do not rely on defaults.
+- `execution.fallback_enabled` must be declared per run (no implicit enable).
 
 ## Files
 - `default.toml`: Baseline configuration shared by all environments.
@@ -20,6 +26,7 @@
 
 ## Impact / Risk Notes
 - `trading.position_type` and `trading.leverage` directly affect order placement behavior.
+- `execution.default_*` values and `execution.fallback_enabled` gate order execution behavior.
 - `network.rest_base_url` and `network.ws_url` change the target endpoints.
 - `db.path` changes which SQLite database is used.
 - `rest.rate_limit_per_sec` and timeouts affect API throttling and retries.

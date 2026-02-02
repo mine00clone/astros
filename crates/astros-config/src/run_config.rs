@@ -103,6 +103,7 @@ impl RunConfigBundle {
         run.ensure_live_guard()?;
         let paths = run.resolve_paths(path);
 
+        ensure_execution_section(&paths.app)?;
         let app = AstrosConfig::load_from_file(&paths.app)?;
         let profile = load_config(&paths.profile)?;
         let markets = load_config(&paths.markets)?;
@@ -138,4 +139,14 @@ fn load_config(path: &Path) -> Result<Config, ConfigError> {
     Config::builder()
         .add_source(File::from(path))
         .build()
+}
+
+fn ensure_execution_section(path: &Path) -> Result<(), ConfigError> {
+    let cfg = Config::builder().add_source(File::from(path)).build()?;
+    if cfg.get_table("execution").is_err() {
+        return Err(ConfigError::Message(
+            "app config must include [execution] section".into(),
+        ));
+    }
+    Ok(())
 }
