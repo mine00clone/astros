@@ -7,5 +7,16 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+astros-error = { workspace = true }
+astros-market = { workspace = true }
+astros-rest = { workspace = true }
+astros-store = { workspace = true }
+astros-types = { workspace = true }
+astros-ws = { workspace = true }
+
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
 
 [dev-dependencies]

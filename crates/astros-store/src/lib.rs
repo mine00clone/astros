@@ -51,6 +51,50 @@ impl AstrosStore {
         .await
         .map_err(|e| AstrosError::Database(e.to_string()))?;
 
+        // Intent table (strategy output)
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS intents (
+                intent_id TEXT PRIMARY KEY,
+                plan_id TEXT,
+                pair TEXT NOT NULL,
+                data_json TEXT NOT NULL,
+                created_at_ms INTEGER NOT NULL
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(|e| AstrosError::Database(e.to_string()))?;
+
+        // Execution table (executor output)
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS executions (
+                execution_id TEXT PRIMARY KEY,
+                intent_id TEXT NOT NULL,
+                plan_id TEXT,
+                status TEXT NOT NULL,
+                data_json TEXT NOT NULL,
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(|e| AstrosError::Database(e.to_string()))?;
+
+        sqlx::query(
+            r#"
+            CREATE INDEX IF NOT EXISTS idx_executions_intent_id
+            ON executions(intent_id)
+            "#,
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(|e| AstrosError::Database(e.to_string()))?;
+
         // Balances table
         sqlx::query(
             r#"
@@ -192,6 +236,58 @@ impl AstrosStore {
             .collect();
 
         Ok(events)
+    }
+
+    // ========= Intent Storage =========
+
+    pub async fn insert_intent(&self, intent: &Intent) -> Result<()> {
+        let data_json =
+            serde_json::to_string(intent).map_err(|e| AstrosError::Serialization(e.to_string()))?;
+
+        sqlx::query(
+            r#"
+            INSERT OR REPLACE INTO intents (intent_id, plan_id, pair, data_json, created_at_ms)
+            VALUES (?, ?, ?, ?, ?)
+            "#,
+        )
+        .bind(intent.intent_id.as_str())
+        .bind(intent.plan_id.as_ref().map(|id| id.as_str()))
+        .bind(intent.pair.as_str())
+        .bind(data_json)
+        .bind(intent.created_at_ms)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| AstrosError::Database(e.to_string()))?;
+
+        Ok(())
+    }
+
+    // ========= Execution Storage =========
+
+    pub async fn insert_execution(&self, execution: &Execution) -> Result<()> {
+        let data_json = serde_json::to_string(execution)
+            .map_err(|e| AstrosError::Serialization(e.to_string()))?;
+
+        sqlx::query(
+            r#"
+            INSERT OR REPLACE INTO executions (
+                execution_id, intent_id, plan_id, status, data_json, created_at_ms, updated_at_ms
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            "#,
+        )
+        .bind(execution.execution_id.as_str())
+        .bind(execution.intent_id.as_str())
+        .bind(execution.plan_id.as_ref().map(|id| id.as_str()))
+        .bind(execution.status.as_str())
+        .bind(data_json)
+        .bind(execution.timestamps.created_at_ms)
+        .bind(execution.timestamps.finished_at_ms.unwrap_or(execution.timestamps.created_at_ms))
+        .execute(&self.pool)
+        .await
+        .map_err(|e| AstrosError::Database(e.to_string()))?;
+
+        Ok(())
     }
 
     // ========= Balance Storage =========

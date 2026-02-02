@@ -15,6 +15,7 @@ members = [
     "crates/astros-history",
     "crates/astros-monitoring",
     "crates/astros-engine",
+    "crates/astros-market",
     "crates/astros-sui",
     "crates/astros-apikey",
     "crates/astros-cli",
@@ -43,6 +44,7 @@ astros-orders = { path = "crates/astros-orders" }
 astros-history = { path = "crates/astros-history" }
 astros-monitoring = { path = "crates/astros-monitoring" }
 astros-engine = { path = "crates/astros-engine" }
+astros-market = { path = "crates/astros-market" }
 astros-sui = { path = "crates/astros-sui" }
 astros-apikey = { path = "crates/astros-apikey" }
 
