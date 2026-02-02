@@ -1,0 +1,16 @@
+[
+  {
+    "pair": "SUI-USD",
+    "price_tick": "0.0001",
+    "qty_step": "0.000001",
+    "min_qty": "1.2",
+    "max_qty": "20000",
+    "allow_market": false,
+    "allow_limit": true,
+    "allow_post_only": false,
+    "price_decimals": 4,
+    "qty_decimals": 6,
+    "source": "public_info_pairs",
+    "updated_at_ms": 1770007937466
+  }
+]
