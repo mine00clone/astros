@@ -422,6 +422,25 @@ impl AstrosRestClient {
         self.post_query("/api/third/order/cancelAll", params).await
     }
 
+    /// Cancel all orders (raw response)
+    pub async fn cancel_all_raw(
+        &self,
+        request: CancelAllRequest,
+    ) -> Result<JsonValue> {
+        let ts = self.timestamp_ms();
+        let mut params = BTreeMap::new();
+
+        if let Some(pair) = request.pair_name {
+            params.insert("pairName".into(), pair.to_string());
+        }
+        if let Some(is_long) = request.is_long {
+            params.insert("isLong".into(), is_long.to_string());
+        }
+        params.insert("timestamp".into(), ts.to_string());
+
+        self.post_query_value("/api/third/order/cancelAll", params).await
+    }
+
     // ========= Query Operations =========
 
     /// Get account balance

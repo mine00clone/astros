@@ -115,9 +115,10 @@ pub async fn cancel_all(cmd: CancelAllCmd) -> Result<()> {
 
     if cmd.all {
         let response = client
-            .cancel_all(CancelAllRequest {
+            .cancel_all_raw(CancelAllRequest {
                 pair_name: None,
                 is_long: None,
+                timestamp: None,
             })
             .await?;
         println!("{}", serde_json::to_string_pretty(&response)?);
@@ -135,9 +136,10 @@ pub async fn cancel_all(cmd: CancelAllCmd) -> Result<()> {
         OrderSide::Long => {
             results.push(
                 client
-                    .cancel_all(CancelAllRequest {
+                    .cancel_all_raw(CancelAllRequest {
                         pair_name: Some(pair),
                         is_long: Some(true),
+                        timestamp: None,
                     })
                     .await?,
             );
@@ -145,9 +147,10 @@ pub async fn cancel_all(cmd: CancelAllCmd) -> Result<()> {
         OrderSide::Short => {
             results.push(
                 client
-                    .cancel_all(CancelAllRequest {
+                    .cancel_all_raw(CancelAllRequest {
                         pair_name: Some(pair),
                         is_long: Some(false),
+                        timestamp: None,
                     })
                     .await?,
             );
@@ -155,17 +158,19 @@ pub async fn cancel_all(cmd: CancelAllCmd) -> Result<()> {
         OrderSide::Both => {
             results.push(
                 client
-                    .cancel_all(CancelAllRequest {
+                    .cancel_all_raw(CancelAllRequest {
                         pair_name: Some(pair.clone()),
                         is_long: Some(true),
+                        timestamp: None,
                     })
                     .await?,
             );
             results.push(
                 client
-                    .cancel_all(CancelAllRequest {
+                    .cancel_all_raw(CancelAllRequest {
                         pair_name: Some(pair),
                         is_long: Some(false),
+                        timestamp: None,
                     })
                     .await?,
             );
@@ -187,7 +192,7 @@ pub async fn open_orders(cmd: OpenOrdersCmd) -> Result<()> {
     let pair = PairName::from(pair.as_str());
 
     let response = client
-        .list_open_orders(ListOrdersRequest {
+        .list_open_orders_optional(ListOrdersRequest {
             pair_name: pair,
             page_no: Some(cmd.page_no),
             page_size: Some(cmd.page_size),
@@ -197,7 +202,10 @@ pub async fn open_orders(cmd: OpenOrdersCmd) -> Result<()> {
         })
         .await?;
 
-    println!("{}", serde_json::to_string_pretty(&response)?);
+    match response {
+        Some(resp) => println!("{}", serde_json::to_string_pretty(&resp)?),
+        None => println!("[]"),
+    }
     Ok(())
 }
 
