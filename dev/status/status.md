@@ -28,6 +28,7 @@ Date: 2026-02-01
 - `api_account` subscription previously failed with `symbol Invalid format` when using `USDT`; default now `USD` per config and pair list output.
 - Lack of WS ACK/events may be normal if there are no account/order/position/trade updates during the test window.
 - Order history endpoint returned API error 1000 with `pair=BTC-USD`; may require different params (symbol vs pair) or account permissions.
+- 009. TP/SL (take profit / stop loss) endpoints and parameters are not present in current `dev/astro_api_doc.md`; no confirmed method to attach TP/SL at create time or add them later (as of 2026-02-02).
 
 ## Next Execution Candidates (from docs/reference.md, docs/01_EndpointDetails.md)
 
