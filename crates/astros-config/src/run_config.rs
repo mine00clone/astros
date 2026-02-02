@@ -150,3 +150,129 @@ fn ensure_execution_section(path: &Path) -> Result<(), ConfigError> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn tmp_dir(prefix: &str) -> PathBuf {
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let dir = std::env::temp_dir().join(format!("{}-{}", prefix, ts));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write_file(path: &Path, contents: &str) {
+        fs::write(path, contents).unwrap();
+    }
+
+    #[test]
+    fn run_config_requires_execution_section() {
+        let dir = tmp_dir("astros-run-config");
+        let app_path = dir.join("app.toml");
+        let run_path = dir.join("run.toml");
+        let profile_path = dir.join("profile.toml");
+        let markets_path = dir.join("markets.json");
+        let universe_path = dir.join("universe.toml");
+        let strategy_path = dir.join("strategy.toml");
+        let plan_path = dir.join("plan.toml");
+        let risk_path = dir.join("risk.toml");
+
+        write_file(
+            &app_path,
+            r#"
+            [network]
+            rest_base_url = "https://api.example.com"
+            ws_url = "wss://api.example.com/ws"
+            accept_language = "en-US"
+
+            [trading]
+            pairs = ["ETH-USD"]
+            account_symbols = ["USD"]
+            position_type = 3
+            leverage = 5
+
+            [db]
+            path = "test.db"
+            busy_timeout_ms = 5000
+            wal_mode = true
+
+            [ws]
+            reconnect_max_backoff_ms = 30000
+            ping_interval_ms = 15000
+            connect_timeout_ms = 10000
+
+            [rest]
+            timeout_ms = 8000
+            rate_limit_per_sec = 10
+            max_retries = 3
+
+            [reconcile]
+            open_orders_interval_ms = 5000
+            balance_interval_ms = 3000
+            positions_interval_ms = 8000
+
+            [history]
+            fills_poll_interval_ms = 15000
+            orders_history_poll_interval_ms = 60000
+            max_records_per_query = 500
+
+            [market_data]
+            enabled = false
+            pairs = ["BTC-USD"]
+            interval_ms = 15000
+            kline_period = "1HOUR"
+            trades_limit = 50
+            depth_limit = 20
+            kline_limit = 20
+            funding_history_limit = 100
+
+            [logging]
+            level = "info"
+            format = "pretty"
+            "#,
+        );
+
+        write_file(&profile_path, "name = \"profile\"");
+        write_file(&universe_path, "name = \"universe\"");
+        write_file(&strategy_path, "name = \"strategy\"");
+        write_file(&plan_path, "name = \"plan\"");
+        write_file(&risk_path, "name = \"risk\"");
+        write_file(&markets_path, "{}");
+
+        write_file(
+            &run_path,
+            &format!(
+                r#"
+                mode = "dry_run"
+                requires_env = "ASTROS_LIVE_OK"
+
+                [include]
+                app = "{}"
+                profile = "{}"
+                markets = "{}"
+                universe = "{}"
+                strategy = "{}"
+                plan = "{}"
+                risk = "{}"
+                "#,
+                app_path.display(),
+                profile_path.display(),
+                markets_path.display(),
+                universe_path.display(),
+                strategy_path.display(),
+                plan_path.display(),
+                risk_path.display(),
+            ),
+        );
+
+        let err = RunConfigBundle::load(run_path.to_str().unwrap()).unwrap_err();
+        assert!(format!("{}", err).contains("[execution]"));
+    }
+}

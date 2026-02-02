@@ -1,0 +1,11 @@
+mode = "dry_run"
+requires_env = "ASTROS_LIVE_OK"
+
+[include]
+app = "../app/sample.toml"
+profile = "../profiles/dev.toml"
+markets = "../markets/snapshot.json"
+universe = "../universe/default.toml"
+strategy = "../strategies/default.toml"
+plan = "../plans/default.toml"
+risk = "../risk/default.toml"
