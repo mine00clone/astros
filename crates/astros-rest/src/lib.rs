@@ -481,11 +481,15 @@ impl AstrosRestClient {
                     .amount
                     .unwrap_or_else(|| alt.available_amount + alt.frozen_amount);
 
+                let log_id = alt.log_id.ok_or_else(|| {
+                    AstrosError::Serialization("missing log_id in balance response".to_string())
+                })?;
+
                 Ok(Some(BalanceResponse {
                     amount: computed_amount,
                     available_amount: alt.available_amount,
                     frozen_amount: alt.frozen_amount,
-                    log_id: alt.log_id.unwrap_or_else(|| LogId::new(0)),
+                    log_id,
                     symbol: alt.symbol,
                 }))
             }

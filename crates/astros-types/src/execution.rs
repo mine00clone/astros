@@ -25,7 +25,11 @@ impl ExecutionId {
 pub enum ExecutionStatus {
     Pending,
     Sent,
-    Confirmed,
+    Active,
+    Filled,
+    PartiallyFilled,
+    Canceled,
+    Expired,
     Failed,
     TimedOut,
 }
@@ -35,7 +39,11 @@ impl ExecutionStatus {
         match self {
             ExecutionStatus::Pending => "pending",
             ExecutionStatus::Sent => "sent",
-            ExecutionStatus::Confirmed => "confirmed",
+            ExecutionStatus::Active => "active",
+            ExecutionStatus::Filled => "filled",
+            ExecutionStatus::PartiallyFilled => "partially_filled",
+            ExecutionStatus::Canceled => "canceled",
+            ExecutionStatus::Expired => "expired",
             ExecutionStatus::Failed => "failed",
             ExecutionStatus::TimedOut => "timed_out",
         }

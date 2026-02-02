@@ -17,6 +17,16 @@ position_type = 3
 # Default leverage for order examples
 leverage = 1
 
+[execution]
+# Default leverage for execution (must be set explicitly)
+default_leverage = 1
+# Default position type: 3 = one-way isolated, 4 = one-way cross
+default_position_type = 3
+# Default match type: 1=GTC,2=IOC,3=FOK,4=POST_ONLY
+default_match_type = 1
+# Enable REST fallback on confirmation timeout
+fallback_enabled = false
+
 [db]
 # SQLite database path (relative to project root)
 path = "data/astros.sqlite"

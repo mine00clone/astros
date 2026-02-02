@@ -33,6 +33,7 @@ pub use run_config::*;
 pub struct AstrosConfig {
     pub network: NetworkConfig,
     pub trading: TradingConfig,
+    pub execution: ExecutionConfig,
     pub db: DatabaseConfig,
     pub ws: WebSocketConfig,
     pub rest: RestConfig,
@@ -59,6 +60,14 @@ pub struct TradingConfig {
     pub account_symbols: Vec<String>,
     pub position_type: i32,
     pub leverage: i32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ExecutionConfig {
+    pub default_leverage: i32,
+    pub default_position_type: i32,
+    pub default_match_type: i32,
+    pub fallback_enabled: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -249,6 +258,12 @@ mod tests {
             account_symbols = ["USD"]
             position_type = 3
             leverage = 5
+
+            [execution]
+            default_leverage = 5
+            default_position_type = 3
+            default_match_type = 1
+            fallback_enabled = false
 
             [db]
             path = "test.db"

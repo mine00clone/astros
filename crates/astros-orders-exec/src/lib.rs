@@ -65,7 +65,7 @@ impl OrdersExecutor {
         let market_spec = match self.market_specs.get(&intent.pair) {
             Ok(spec) => spec,
             Err(err) => {
-                self.finalize_failed_execution(&mut execution, err.to_string())
+                self.finalize_failed_execution(&mut execution, ExecutionStatus::Failed, err.to_string())
                     .await?;
                 return Err(err);
             }
@@ -74,7 +74,7 @@ impl OrdersExecutor {
         let normalized = match normalize_intent(&intent, &market_spec, &self.config, &self.ids) {
             Ok(value) => value,
             Err(err) => {
-                self.finalize_failed_execution(&mut execution, err.to_string())
+                self.finalize_failed_execution(&mut execution, ExecutionStatus::Failed, err.to_string())
                     .await?;
                 return Err(err);
             }
@@ -83,7 +83,7 @@ impl OrdersExecutor {
         let send_output = match send_order(&self.rest, &normalized).await {
             Ok(value) => value,
             Err(err) => {
-                self.finalize_failed_execution(&mut execution, err.to_string())
+                self.finalize_failed_execution(&mut execution, ExecutionStatus::Failed, err.to_string())
                     .await?;
                 return Err(err);
             }
@@ -105,7 +105,7 @@ impl OrdersExecutor {
         {
             Ok(value) => value,
             Err(err) => {
-                self.finalize_failed_execution(&mut execution, err.to_string())
+                self.finalize_failed_execution(&mut execution, ExecutionStatus::Failed, err.to_string())
                     .await?;
                 return Err(err);
             }
@@ -119,20 +119,38 @@ impl OrdersExecutor {
 
         self.store.insert_execution(&execution).await?;
 
+        if is_failure_status(execution.status) {
+            let message = format!("execution finished with status={}", execution.status.as_str());
+            self.finalize_failed_execution(&mut execution, execution.status, message)
+                .await?;
+            return Err(AstrosError::InvalidRequest(format!(
+                "execution finished with status={}",
+                execution.status.as_str()
+            )));
+        }
+
         Ok(execution)
     }
 
     async fn finalize_failed_execution(
         &self,
         execution: &mut Execution,
+        status: ExecutionStatus,
         message: String,
     ) -> Result<()> {
-        execution.status = ExecutionStatus::Failed;
+        execution.status = status;
         execution.error_message = Some(message);
         execution.timestamps.finished_at_ms = Some(now_ms());
         let _ = self.store.insert_execution(execution).await;
         Ok(())
     }
+}
+
+fn is_failure_status(status: ExecutionStatus) -> bool {
+    matches!(
+        status,
+        ExecutionStatus::Canceled | ExecutionStatus::Expired | ExecutionStatus::TimedOut | ExecutionStatus::Failed
+    )
 }
 
 fn now_ms() -> i64 {

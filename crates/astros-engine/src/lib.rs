@@ -314,7 +314,9 @@ impl AstrosEngine {
     async fn event_processing_loop(&mut self) -> Result<()> {
         while let Some(event) = self.event_rx.recv().await {
             if let Some(tx) = &self.executor_event_tx {
-                let _ = tx.send(event.clone()).await;
+                if let Err(err) = tx.send(event.clone()).await {
+                    tracing::error!("failed to forward WS event to executor: {}", err);
+                }
             }
             if let Err(e) = self.handle_event(event).await {
                 tracing::error!("Error handling event: {}", e);
@@ -344,7 +346,13 @@ impl AstrosEngine {
                     log_id: account.log_id,
                     symbol: account.symbol.clone(),
                 };
-                self.state.update_balance(account.symbol.clone(), balance.clone());
+                if let Err(err) = self
+                    .state
+                    .update_balance(account.symbol.clone(), balance.clone())
+                {
+                    tracing::error!("balance update rejected: {}", err);
+                    return Ok(());
+                }
                 let _ = self.store.upsert_balance(&balance, now_ms).await;
             }
 

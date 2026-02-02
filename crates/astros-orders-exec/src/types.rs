@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 pub struct ExecutorConfig {
     pub confirm_timeout_ms: u64,
     pub fallback_poll_interval_ms: u64,
+    pub fallback_enabled: bool,
     pub default_leverage: i32,
     pub default_position_type: PositionType,
     pub default_match_type: MatchType,

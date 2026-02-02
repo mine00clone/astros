@@ -35,17 +35,21 @@ pub struct OrderSubmitCmd {
     #[arg(long, default_value_t = 1000)]
     pub fallback_poll_interval_ms: u64,
 
+    /// Enable REST fallback on confirmation timeout.
+    #[arg(long, default_value_t = false)]
+    pub fallback_enabled: bool,
+
     /// Client order ID prefix.
     #[arg(long, default_value = "cli")]
     pub id_prefix: String,
 
     /// Default match type (1=GTC,2=IOC,3=FOK,4=POST_ONLY).
-    #[arg(long, default_value_t = 1)]
-    pub default_match_type: i32,
+    #[arg(long)]
+    pub default_match_type: Option<i32>,
 
     /// Default position type (3=one-way isolated,4=one-way cross).
-    #[arg(long, default_value_t = 4)]
-    pub default_position_type: i32,
+    #[arg(long)]
+    pub default_position_type: Option<i32>,
 }
 
 pub async fn run(cmd: OrderSubmitCmd) -> Result<()> {
@@ -81,15 +85,22 @@ pub async fn run(cmd: OrderSubmitCmd) -> Result<()> {
     let market_specs = SnapshotMarketSpecStore::load_from_path(&markets_path)
         .context("load MarketSpec snapshot")?;
 
-    let match_type = MatchType::from_i32(cmd.default_match_type)
+    let default_match_type = cmd
+        .default_match_type
+        .unwrap_or(app_config.execution.default_match_type);
+    let match_type = MatchType::from_i32(default_match_type)
         .context("invalid default_match_type")?;
-    let position_type = PositionType::from_i32(cmd.default_position_type)
+    let default_position_type = cmd
+        .default_position_type
+        .unwrap_or(app_config.execution.default_position_type);
+    let position_type = PositionType::from_i32(default_position_type)
         .context("invalid default_position_type")?;
 
     let executor_config = ExecutorConfig {
         confirm_timeout_ms: cmd.confirm_timeout_ms,
         fallback_poll_interval_ms: cmd.fallback_poll_interval_ms,
-        default_leverage: app_config.trading.leverage,
+        fallback_enabled: cmd.fallback_enabled || app_config.execution.fallback_enabled,
+        default_leverage: app_config.execution.default_leverage,
         default_position_type: position_type,
         default_match_type: match_type,
         client_order_id_prefix: cmd.id_prefix.clone(),

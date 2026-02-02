@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 astros-types = { workspace = true }
+astros-error = { workspace = true }
 
 dashmap = { workspace = true }
 rust_decimal = { workspace = true }

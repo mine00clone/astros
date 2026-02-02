@@ -6,6 +6,7 @@
 //! - Positions (by pair)
 //! - Last fill/order IDs (for backfill cursors)
 
+use astros_error::{AstrosError, Result};
 use astros_types::*;
 use dashmap::DashMap;
 use std::sync::Arc;
@@ -52,8 +53,18 @@ impl AstrosState {
 
     // ========= Balance Operations =========
 
-    pub fn update_balance(&self, symbol: Symbol, balance: BalanceResponse) {
+    pub fn update_balance(&self, symbol: Symbol, balance: BalanceResponse) -> Result<()> {
+        if let Some(existing) = self.balances.get(&symbol) {
+            if balance.log_id <= existing.log_id {
+                return Err(AstrosError::InvalidRequest(format!(
+                    "balance log_id out of order: new={} existing={}",
+                    balance.log_id.as_i64(),
+                    existing.log_id.as_i64()
+                )));
+            }
+        }
         self.balances.insert(symbol, balance);
+        Ok(())
     }
 
     pub fn get_balance(&self, symbol: &Symbol) -> Option<BalanceResponse> {
@@ -234,12 +245,36 @@ mod tests {
             symbol: symbol.clone(),
         };
 
-        state.update_balance(symbol.clone(), balance.clone());
+        state.update_balance(symbol.clone(), balance.clone()).unwrap();
         let retrieved = state.get_balance(&symbol).unwrap();
         assert_eq!(retrieved.amount, Decimal::from(1100));
 
         let balances = state.list_balances();
         assert_eq!(balances.len(), 1);
+    }
+
+    #[test]
+    fn test_balance_log_id_ordering() {
+        let state = AstrosState::new();
+        let symbol = Symbol::new("USDT".to_string());
+        let first = BalanceResponse {
+            amount: Decimal::from(1100),
+            available_amount: Decimal::from(1000),
+            frozen_amount: Decimal::from(100),
+            log_id: LogId::new(10),
+            symbol: symbol.clone(),
+        };
+        let second = BalanceResponse {
+            amount: Decimal::from(1200),
+            available_amount: Decimal::from(1100),
+            frozen_amount: Decimal::from(100),
+            log_id: LogId::new(9),
+            symbol: symbol.clone(),
+        };
+
+        state.update_balance(symbol.clone(), first).unwrap();
+        let err = state.update_balance(symbol, second).unwrap_err();
+        assert!(err.to_string().contains("log_id out of order"));
     }
 
     #[test]
