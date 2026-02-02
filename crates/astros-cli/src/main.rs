@@ -110,6 +110,12 @@ enum ApiKeyCmd {
 enum OrderCmd {
     /// Submit an intent/plan file using OrdersExecutor
     Submit(commands::order_submit::OrderSubmitCmd),
+    /// Cancel all open orders
+    CancelAll(commands::order_ops::CancelAllCmd),
+    /// List open orders
+    OpenOrders(commands::order_ops::OpenOrdersCmd),
+    /// Fetch match history
+    MatchHistory(commands::order_ops::MatchHistoryCmd),
 }
 
 #[tokio::main]
@@ -285,6 +291,15 @@ async fn main() -> Result<()> {
         Commands::Order { cmd } => match cmd {
             OrderCmd::Submit(cmd) => {
                 commands::order_submit::run(cmd).await?;
+            }
+            OrderCmd::CancelAll(cmd) => {
+                commands::order_ops::cancel_all(cmd).await?;
+            }
+            OrderCmd::OpenOrders(cmd) => {
+                commands::order_ops::open_orders(cmd).await?;
+            }
+            OrderCmd::MatchHistory(cmd) => {
+                commands::order_ops::match_history(cmd).await?;
             }
         },
     }
