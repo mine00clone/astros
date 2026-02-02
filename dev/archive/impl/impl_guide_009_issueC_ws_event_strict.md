@@ -24,10 +24,10 @@ WSイベントの欠落/誤パース/黙殺を排除し、Confirm が正しい�
 - ADD: `crates/astros-ws/tests/*`
 
 ## Tasks
-- [ ] `data` 欠落時の挙動を Err + Raw 保存に変更する
-- [ ] 重要イベントのパース失敗は WsEvent::Error として通知する
-- [ ] executor への送信失敗を検知し、ログ/メトリクス化する
-- [ ] テスト追加（data 欠落、誤パース）
+- [x] `data` 欠落時の挙動を Err + Raw 保存に変更する
+- [x] 重要イベントのパース失敗は WsEvent::Error として通知する
+- [x] executor への送信失敗を検知し、ログ/メトリクス化する
+- [x] テスト追加（data 欠落、誤パース）
 
 ## Notes
 - Confirm の信頼性を支える最小限の要件として扱う

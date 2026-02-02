@@ -18,6 +18,6 @@ examples は raw capture / 疎通確認に限定し、運用系の注文実行�
 - (OPTION) ADD: raw 保存ユーティリティ（共通化クレート or モジュール）
 
 ## Checklist
-- [ ] examples が「raw 応答保存」と「疎通確認」に限定される
-- [ ] 運用で使う注文実行は CLI 経由（plan を読む）に寄る
-- [ ] 注文実行の確認フロー（ACK/WS確定）は Executor に閉じる
+- [x] examples が「raw 応答保存」と「疎通確認」に限定される
+- [x] 運用で使う注文実行は CLI 経由（plan を読む）に寄る
+- [x] 注文実行の確認フロー（ACK/WS確定）は Executor に閉じる

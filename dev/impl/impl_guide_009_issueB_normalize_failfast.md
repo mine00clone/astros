@@ -28,12 +28,12 @@
 - ADD: `crates/astros-orders-exec/tests/*`
 
 ## Tasks
-- [ ] allow_* を暗黙 true にせず、未設定は Err にする
+- [x] allow_* を暗黙 true にせず、未設定は Err にする
 - [ ] leverage/position_type/match_type を明示必須にする
-- [ ] qty_step 丸め後の 0 quantity を検出して Err
-- [ ] min_amount/max_amount を適用する
-- [ ] execution 設定の注入パスを整備する（config 経由）
-- [ ] テスト追加（fail-fast, 0 quantity, min/max）
+- [x] qty_step 丸め後の 0 quantity を検出して Err
+- [x] min_amount/max_amount を適用する
+- [x] execution 設定の注入パスを整備する（config 経由）
+- [x] テスト追加（fail-fast, 0 quantity, min/max）
 
 ## Notes
 - 明示が無い限り「拒否」がデフォルト

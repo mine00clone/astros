@@ -73,7 +73,7 @@ post-only + 非GTC など仕様差で事故が起きやすい組み合わせは�
 - Issue D: 残高/状態のフォールバック整合（log_id/順序保証）
 
 ## タスクリスト
-- `dev/impl/impl_guide_009_issueA_confirm_fallback_strict.md`
+- `dev/archive/impl/impl_guide_009_issueA_confirm_fallback_strict.md`
 - `dev/impl/impl_guide_009_issueB_normalize_failfast.md`
-- `dev/impl/impl_guide_009_issueC_ws_event_strict.md`
-- `dev/impl/impl_guide_009_issueD_state_fallback_integrity.md`
+- `dev/archive/impl/impl_guide_009_issueC_ws_event_strict.md`
+- `dev/archive/impl/impl_guide_009_issueD_state_fallback_integrity.md`

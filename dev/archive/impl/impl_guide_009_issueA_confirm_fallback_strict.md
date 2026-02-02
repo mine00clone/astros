@@ -27,12 +27,12 @@ Confirm が「タイムアウト＝成功扱い」や「曖昧な成功」を返
 - ADD: `crates/astros-orders-exec/tests/*`（確認フローテスト）
 
 ## Tasks
-- [ ] Confirm の戻り値を「WS/REST の具体状態」に基づいて分類する
-- [ ] `Canceled/Expired` を `Confirmed` と区別する状態表現を追加する
-- [ ] fallback 成功時に `TimedOut` 固定しない（状態に基づいて決定）
-- [ ] 失敗時は Err を返し、上位へ理由を伝える
-- [ ] opt-in 設定が無い場合はフォールバックを無効化する
-- [ ] テスト追加（WS確定/RESTフォールバック/タイムアウト）
+- [x] Confirm の戻り値を「WS/REST の具体状態」に基づいて分類する
+- [x] `Canceled/Expired` を `Confirmed` と区別する状態表現を追加する
+- [x] fallback 成功時に `TimedOut` 固定しない（状態に基づいて決定）
+- [x] 失敗時は Err を返し、上位へ理由を伝える
+- [x] opt-in 設定が無い場合はフォールバックを無効化する
+- [x] テスト追加（WS確定/RESTフォールバック/タイムアウト）
 
 ## Notes
 - 「OK=成功」の誤解を防ぐため、状態の命名は明示的にする

@@ -28,4 +28,4 @@
 - Issue A: run config で execution 設定必須化
 
 ## タスクリスト
-- `dev/impl/impl_guide_010_issueA_run_execution_required.md`
+- `dev/archive/impl/impl_guide_010_issueA_run_execution_required.md`

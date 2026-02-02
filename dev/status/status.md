@@ -99,6 +99,12 @@ Date: 2026-02-01
 - `cargo test -p astros-config` => PASS
 - `cargo test -p astros-ws` => PASS
 
+## Ops Tools (CLI)
+Date: 2026-02-02
+- Added CLI commands for frequent ops:
+  - Open orders, match history, cancel orders (pair+side / all), cancel single order (by order_id / client_id).
+- Note: Some endpoints return shape variants (e.g. open-orders timestamps as strings, cancel-all returns arrays), so CLI prints raw JSON for those paths to avoid brittle parsing.
+
 ## Engine market data polling
 - Added `AstrosEngine::start_market_data_polling(pairs, interval)` to store public market data in events table.
   - Config-backed helper: `start_market_data_polling_from_config` (market_data section).
