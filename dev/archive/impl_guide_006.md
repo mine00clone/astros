@@ -13,11 +13,10 @@
 - array / object 両対応で安全に受け取る
 
 ## チェックリスト
-- [ ] Subscription / WsEvent 拡張
-- [ ] handle_text_message に public event 追加
-- [ ] example 更新（timestamp 付与）
-- [ ] `dev/status/status.md` に記録
+- [x] Subscription / WsEvent 拡張
+- [x] handle_text_message に public event 追加
+- [x] example 更新（timestamp 付与）
+- [x] `dev/status/status.md` に記録
 
 ## タスク一覧
 - `dev/impl/impl_guide_006_issue_ws_public_subscribe.md`
-

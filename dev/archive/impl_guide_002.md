@@ -15,14 +15,13 @@
 - pairName は必須パラメータとして明示し、複数pairへの対応は呼び出し側のループで扱う。
 
 ## 主要チェックリスト
-- [ ] raw 応答保存（public market data）
-- [ ] 型定義追加（astros-types）
-- [ ] REST クライアントに public market data メソッド追加
-- [ ] example 追加と検証
+- [x] raw 応答保存（public market data）
+- [x] 型定義追加（astros-types）
+- [x] REST クライアントに public market data メソッド追加
+- [x] example 追加と検証
 
 ## 検証方法
 - `cargo run -p astros-rest --example test_market_data`
 
 ## タスク一覧
 - `dev/impl/impl_guide_002_issue_market_data.md`
-

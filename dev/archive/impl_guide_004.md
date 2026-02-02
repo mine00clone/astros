@@ -17,10 +17,9 @@
 - APIKEY と signature はヘッダで送信。
 
 ## 主要チェックリスト
-- [ ] raw capture スクリプト追加
-- [ ] raw 応答ファイル生成
-- [ ] `dev/status/status.md` に記録
+- [x] raw capture スクリプト追加
+- [x] raw 応答ファイル生成
+- [x] `dev/status/status.md` に記録
 
 ## タスク一覧
 - `dev/impl/impl_guide_004_issue_private_raw.md`
-

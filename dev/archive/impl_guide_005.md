@@ -12,10 +12,9 @@
 - 受信メッセージはそのまま保存
 
 ## チェックリスト
-- [ ] capture example を追加
-- [ ] raw 応答ファイル生成
-- [ ] `dev/status/status.md` に記録
+- [x] capture example を追加
+- [x] raw 応答ファイル生成
+- [x] `dev/status/status.md` に記録
 
 ## タスク一覧
 - `dev/impl/impl_guide_005_issue_ws_public_raw.md`
-

@@ -14,10 +14,9 @@
 - 保存は store.store_event を利用（schema変更なし）
 
 ## 主要チェックリスト
-- [ ] エンジンに market data polling を追加
-- [ ] store_event への書き込み確認
-- [ ] 進捗を dev/status/status.md に記録
+- [x] エンジンに market data polling を追加
+- [x] store_event への書き込み確認
+- [x] 進捗を dev/status/status.md に記録
 
 ## タスク一覧
 - `dev/impl/impl_guide_003_issue_market_data_polling.md`
-
