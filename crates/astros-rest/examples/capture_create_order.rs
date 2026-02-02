@@ -1,11 +1,12 @@
 //! Example: Capture raw response for order create (POST /api/third/hot/order/create)
 //!
 //! Usage:
-//!   ASTROS_ENV=dev ASTROS_ORDER_PRICE=1.0971 ASTROS_ORDER_QTY=4.557469693 \\
+//!   ASTROS_PAIR=BTC-USD ASTROS_ORDER_PRICE=1.0971 ASTROS_ORDER_QTY=4.557469693 \\
+//!   ASTROS_ORDER_LEVER=1 ASTROS_POSITION_TYPE=4 ASTROS_ORDER_IS_LONG=true \\
+//!   ASTROS_ORDER_IS_MARKET=false ASTROS_ORDER_MATCH_TYPE=1 \\
 //!   cargo run -p astros-rest --example capture_create_order
 
 use anyhow::{Context, Result};
-use astros_config::AstrosConfig;
 use astros_signing::sign_query_params_with_string;
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
 use serde::Serialize;
@@ -58,31 +59,25 @@ fn build_headers(api_key: &str, signature: &str, content_type: &str) -> Result<H
 async fn main() -> Result<()> {
     dotenvy::dotenv().ok();
 
-    let env = std::env::var("ASTROS_ENV").unwrap_or_else(|_| "dev".to_string());
-    let config = AstrosConfig::load(&env).context("load config")?;
-    let base_url = config.network.rest_base_url.clone();
+    let base_url = std::env::var("ASTROS_BASE_URL")
+        .unwrap_or_else(|_| "https://api.astros.ag".to_string());
     let api_key = std::env::var("ASTROS_API_KEY")
         .context("ASTROS_API_KEY not set")?;
     let api_secret = std::env::var("ASTROS_API_SECRET")
         .context("ASTROS_API_SECRET not set")?;
 
-    let pair = match std::env::var("ASTROS_PAIR") {
-        Ok(pair) => pair,
-        Err(_) => config
-            .trading
-            .pairs
-            .first()
-            .cloned()
-            .context("ASTROS_PAIR not set and trading.pairs is empty")?,
-    };
+    let pair = std::env::var("ASTROS_PAIR").context("ASTROS_PAIR not set")?;
     let price = std::env::var("ASTROS_ORDER_PRICE").context("ASTROS_ORDER_PRICE not set")?;
     let quantity = std::env::var("ASTROS_ORDER_QTY").context("ASTROS_ORDER_QTY not set")?;
-    let lever = std::env::var("ASTROS_ORDER_LEVER")
-        .ok()
-        .unwrap_or_else(|| config.trading.leverage.to_string());
+    let lever = std::env::var("ASTROS_ORDER_LEVER").context("ASTROS_ORDER_LEVER not set")?;
     let position_type = std::env::var("ASTROS_POSITION_TYPE")
-        .ok()
-        .unwrap_or_else(|| config.trading.position_type.to_string());
+        .context("ASTROS_POSITION_TYPE not set")?;
+    let is_long = std::env::var("ASTROS_ORDER_IS_LONG")
+        .context("ASTROS_ORDER_IS_LONG not set")?;
+    let is_market = std::env::var("ASTROS_ORDER_IS_MARKET")
+        .context("ASTROS_ORDER_IS_MARKET not set")?;
+    let match_type = std::env::var("ASTROS_ORDER_MATCH_TYPE")
+        .context("ASTROS_ORDER_MATCH_TYPE not set")?;
 
     let ts = astros_rest::AstrosRestClient::now_ms().to_string();
     let client_order_id = ts.clone();
@@ -93,10 +88,10 @@ async fn main() -> Result<()> {
     params.insert("price".into(), price);
     params.insert("quantity".into(), quantity);
     params.insert("lever".into(), lever);
-    params.insert("isLong".into(), "true".to_string());
-    params.insert("isMarket".into(), "false".to_string());
+    params.insert("isLong".into(), is_long);
+    params.insert("isMarket".into(), is_market);
     params.insert("positionType".into(), position_type);
-    params.insert("matchType".into(), "4".to_string()); // POST_ONLY
+    params.insert("matchType".into(), match_type);
     params.insert("timestamp".into(), ts);
 
     let (query_str, sig) = sign_query_params_with_string(&params, &api_secret);

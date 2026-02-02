@@ -7,6 +7,7 @@
 //! - Event processing and persistence
 
 use astros_error::Result;
+use astros_orders_exec::OrdersExecutor;
 use astros_rest::AstrosRestClient;
 use astros_state::AstrosState;
 use astros_store::AstrosStore;
@@ -25,6 +26,7 @@ pub struct AstrosEngine {
     store: Arc<AstrosStore>,
     event_rx: mpsc::Receiver<WsEvent>,
     market_data_config: Option<MarketDataConfig>,
+    executor_event_tx: Option<mpsc::Sender<WsEvent>>,
 }
 
 #[derive(Debug, Clone)]
@@ -81,6 +83,7 @@ impl AstrosEngine {
             store,
             event_rx,
             market_data_config: config.market_data,
+            executor_event_tx: None,
         })
     }
 
@@ -94,7 +97,7 @@ impl AstrosEngine {
     pub fn start_market_data_polling(
         &self,
         pairs: Vec<PairName>,
-        interval: Duration,
+        poll_interval: Duration,
         options: MarketDataPollOptions,
     ) {
         let rest = self.rest.clone();
@@ -102,7 +105,7 @@ impl AstrosEngine {
         let options = options.clone();
 
         tokio::spawn(async move {
-            let mut ticker = interval(interval);
+            let mut ticker = interval(poll_interval);
             loop {
                 ticker.tick().await;
                 for pair in &pairs {
@@ -287,9 +290,32 @@ impl AstrosEngine {
         self.event_processing_loop().await
     }
 
+    /// Provide a channel for forwarding WS events to the orders executor.
+    pub fn set_executor_event_tx(&mut self, tx: mpsc::Sender<WsEvent>) {
+        self.executor_event_tx = Some(tx);
+    }
+
+    /// Start a basic orders-exec loop that processes intents sequentially.
+    pub fn start_orders_executor(
+        &self,
+        mut executor: OrdersExecutor,
+        mut intent_rx: mpsc::Receiver<Intent>,
+    ) {
+        tokio::spawn(async move {
+            while let Some(intent) = intent_rx.recv().await {
+                if let Err(err) = executor.execute_intent(intent).await {
+                    tracing::error!("orders-exec failed: {}", err);
+                }
+            }
+        });
+    }
+
     /// Process WebSocket events
     async fn event_processing_loop(&mut self) -> Result<()> {
         while let Some(event) = self.event_rx.recv().await {
+            if let Some(tx) = &self.executor_event_tx {
+                let _ = tx.send(event.clone()).await;
+            }
             if let Err(e) = self.handle_event(event).await {
                 tracing::error!("Error handling event: {}", e);
             }
@@ -408,6 +434,27 @@ impl AstrosEngine {
 
                 // Persist to database
                 let _ = self.store.upsert_position(&position, now_ms).await;
+            }
+
+            WsEvent::PublicKline(kline) => {
+                tracing::debug!("Public kline event: {} items", kline.len());
+                if let Ok(json) = serde_json::to_string(&kline) {
+                    let _ = self.store.store_event("public_kline", &json, now_ms).await;
+                }
+            }
+
+            WsEvent::PublicDepth(depth) => {
+                tracing::debug!("Public depth event");
+                if let Ok(json) = serde_json::to_string(&depth) {
+                    let _ = self.store.store_event("public_depth", &json, now_ms).await;
+                }
+            }
+
+            WsEvent::PublicTrade(trades) => {
+                tracing::debug!("Public trade event: {} items", trades.len());
+                if let Ok(json) = serde_json::to_string(&trades) {
+                    let _ = self.store.store_event("public_trade", &json, now_ms).await;
+                }
             }
 
             WsEvent::DealUser(deal) => {

@@ -1,11 +1,10 @@
 //! Example: Capture raw response for setUserLever (POST /api/third/v1/trade/setUserLever)
 //!
 //! Usage:
-//!   ASTROS_ENV=dev ASTROS_CONTRACT_PAIR_ID=18 \\
+//!   ASTROS_CONTRACT_PAIR_ID=18 ASTROS_LEVER=5 ASTROS_POSITION_TYPE=4 \\
 //!   cargo run -p astros-rest --example capture_set_user_lever
 
 use anyhow::{Context, Result};
-use astros_config::AstrosConfig;
 use astros_signing::build_canonical_json;
 use astros_signing::sign_json;
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
@@ -59,21 +58,17 @@ fn build_headers(api_key: &str, signature: &str, content_type: &str) -> Result<H
 async fn main() -> Result<()> {
     dotenvy::dotenv().ok();
 
-    let env = std::env::var("ASTROS_ENV").unwrap_or_else(|_| "dev".to_string());
-    let config = AstrosConfig::load(&env).context("load config")?;
-    let base_url = config.network.rest_base_url.clone();
+    let base_url = std::env::var("ASTROS_BASE_URL")
+        .unwrap_or_else(|_| "https://api.astros.ag".to_string());
     let api_key = std::env::var("ASTROS_API_KEY").context("ASTROS_API_KEY not set")?;
     let api_secret =
         std::env::var("ASTROS_API_SECRET").context("ASTROS_API_SECRET not set")?;
 
     let contract_pair_id =
         std::env::var("ASTROS_CONTRACT_PAIR_ID").context("ASTROS_CONTRACT_PAIR_ID not set")?;
-    let lever = std::env::var("ASTROS_LEVER")
-        .ok()
-        .unwrap_or_else(|| config.trading.leverage.to_string());
+    let lever = std::env::var("ASTROS_LEVER").context("ASTROS_LEVER not set")?;
     let position_type = std::env::var("ASTROS_POSITION_TYPE")
-        .ok()
-        .unwrap_or_else(|| config.trading.position_type.to_string());
+        .context("ASTROS_POSITION_TYPE not set")?;
 
     let mut params = BTreeMap::new();
     params.insert("contractPairId".into(), contract_pair_id);

@@ -22,6 +22,11 @@
 use config::{Config, ConfigError, Environment, File};
 use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
+use std::path::Path;
+
+pub mod run_config;
+
+pub use run_config::*;
 
 /// Main configuration structure
 #[derive(Debug, Clone, Deserialize)]
@@ -171,6 +176,25 @@ impl AstrosConfig {
         let config = Config::builder()
             .add_source(File::with_name(&format!("{}/default", config_dir)).required(false))
             .add_source(File::with_name(&format!("{}/{}", config_dir, env)).required(false))
+            .add_source(
+                Environment::with_prefix("ASTROS")
+                    .separator("__")
+                    .try_parsing(true),
+            )
+            .build()?;
+
+        let mut astros_config: Self = config.try_deserialize()?;
+        astros_config.credentials = Credentials::from_env();
+
+        Ok(astros_config)
+    }
+
+    /// Load configuration from a single TOML/JSON file.
+    pub fn load_from_file(path: &Path) -> Result<Self, ConfigError> {
+        let _ = dotenvy::dotenv();
+
+        let config = Config::builder()
+            .add_source(File::from(path))
             .add_source(
                 Environment::with_prefix("ASTROS")
                     .separator("__")

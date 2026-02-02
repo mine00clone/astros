@@ -10,6 +10,7 @@ use astros_apikey::{ApiKeyClient, ApplyRequest, ListRequest, RemoveRequest};
 use astros_rest::AstrosRestClient;
 use astros_sui::{msg_create_api_key, msg_delete_api_key, msg_list_api_keys, SuiEd25519};
 use clap::{Parser, Subcommand};
+mod commands;
 
 #[derive(Parser)]
 #[command(name = "astros")]
@@ -25,6 +26,11 @@ enum Commands {
     Apikey {
         #[command(subcommand)]
         cmd: ApiKeyCmd,
+    },
+    /// Submit orders from a plan/intent file
+    Order {
+        #[command(subcommand)]
+        cmd: OrderCmd,
     },
 }
 
@@ -98,6 +104,12 @@ enum ApiKeyCmd {
         #[arg(long, env = "ASTROS_BASE_URL", default_value = "https://api.astros.ag")]
         base_url: String,
     },
+}
+
+#[derive(Subcommand)]
+enum OrderCmd {
+    /// Submit an intent/plan file using OrdersExecutor
+    Submit(commands::order_submit::OrderSubmitCmd),
 }
 
 #[tokio::main]
@@ -268,6 +280,11 @@ async fn main() -> Result<()> {
                 println!("\n✅ API Key is VALID and ACTIVE!");
                 println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
                 println!("You can now use this API key for trading.");
+            }
+        },
+        Commands::Order { cmd } => match cmd {
+            OrderCmd::Submit(cmd) => {
+                commands::order_submit::run(cmd).await?;
             }
         },
     }

@@ -19,9 +19,7 @@ use send::send_order;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc;
-use types::ExecutorConfig;
-
-pub use types::{ConfirmOutput, NormalizedOrder};
+pub use types::{ConfirmOutput, ExecutorConfig, NormalizedOrder};
 
 pub struct OrdersExecutor {
     rest: Arc<AstrosRestClient>,
