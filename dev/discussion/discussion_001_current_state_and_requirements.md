@@ -34,11 +34,9 @@
 
 ## 現状（リポジトリの事実）
 ### リポジトリ構成（実物・詳細）
-トップレベル（ディレクトリ/ファイルの実在）:
+トップレベル（ディレクトリの実在。隠しディレクトリや .md 等のファイルは省略）:
 ```
 .
-├── .claude/
-├── .git/
 ├── config/
 ├── crates/
 ├── data/
@@ -47,22 +45,12 @@
 ├── monitoring/
 ├── scripts/
 ├── target/
-├── tests/
-├── .env
-├── .env.example
-├── .gitignore
-├── AGENTS.md
-├── CLAUDE.md
-├── Cargo.lock
-├── Cargo.toml
-├── README.md
-└── impl_guide_001.md
+└── tests/
 ```
 
 `config/`:
 ```
 config/
-├── README.md
 ├── default.toml
 ├── dev.toml
 └── mainnet.toml
@@ -115,15 +103,8 @@ crates/astros-types/
 ```
 dev/
 ├── archive/
-│   ├── impl_guide_002.md
-│   ├── impl_guide_003.md
-│   ├── impl_guide_004.md
-│   ├── impl_guide_005.md
-│   ├── impl_guide_006.md
-│   ├── impl_guide_007.md
 │   └── impl/            # 既存成果物の退避ディレクトリ
 ├── discussion/
-│   └── discussion_001_current_state_and_requirements.md
 ├── impl/
 ├── planning/
 └── status/
@@ -132,11 +113,7 @@ dev/
 `docs/`:
 ```
 docs/
-├── 01_EndpointDetails.md
-├── API_KEY_GENERATION.md
-├── ARCHITECTURE.md
-├── SETUP.md
-└── reference.md
+└── (省略: .md ファイルのみのため)
 ```
 
 `scripts/`:
